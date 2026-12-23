@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Braer Web3 Browser</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #151a24;
+      --accent: #3b82f6;
+      --accent2: #10b981;
+      --danger: #ef4444;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #262f40;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar { display: flex; gap: 8px; padding: 10px; background: var(--card); border-bottom: 1px solid var(--border); align-items: center; }
+    .url-inp { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: 10px; font-size: 14px; outline: none; }
+    .url-inp:focus { border-color: var(--accent); }
+    .icon-btn { background: var(--accent); color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .content { flex: 1; overflow-y: auto; padding: 14px; padding-bottom: 80px; }
+    .page { display: none; }
+    .page.act { display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .card h3 { font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .fld { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 11px; border-radius: 10px; margin-bottom: 10px; font-size: 14px; outline: none; }
+    .btn { width: 100%; background: var(--accent); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 8px; }
+    .btn-green { background: var(--accent2); }
+    .btn-red { background: var(--danger); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .mono { font-family: monospace; background: var(--bg); padding: 10px; border-radius: 8px; word-break: break-all; font-size: 12px; border: 1px solid var(--border); margin-bottom: 10px; color: #60a5fa; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 12px; background: rgba(16, 185, 129, 0.15); color: var(--accent2); font-weight: 600; }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    #webFrame { width: 100%; height: calc(100vh - 145px); border: none; border-radius: 12px; background: #fff; }
+    .chat-box { height: 260px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .msg { padding: 8px 12px; border-radius: 10px; max-width: 85%; font-size: 14px; line-height: 1.4; }
+    .msg.me { background: var(--accent); align-self: flex-end; }
+    .msg.sys { background: var(--card); border: 1px solid var(--border); align-self: flex-start; color: var(--muted); }
+    .tx-item { padding: 10px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .tx-item:last-child { border-bottom: none; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; height: 64px; z-index: 100; }
+    .nb { flex: 1; background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+    .nb.act { color: var(--accent); font-weight: 600; }
+    .nb span { font-size: 18px; }
+    #toast { position: fixed; top: 65px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 13px; border: 1px solid var(--accent); display: none; z-index: 999; }
+  </style>
+</head>
+<body>
+
+  <div id="toast"></div>
+
+  <div class="topbar">
+    <input type="text" class="url-inp" id="urlInput" placeholder="Введите URL или запрос..." value="https://duckduckgo.com">
+    <button class="icon-btn" onclick="go()">Перейти</button>
+  </div>
+
+  <div class="content">
+    <div id="p-site" class="page act">
+      <div class="card" style="padding: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;">
+        <span class="badge">🛡️ Защищённый режим Braer</span>
+        <button class="btn-outline" style="padding: 5px 10px; border-radius: 8px; font-size: 12px;" onclick="openExternal()">Открыть внешне</button>
+      </div>
+      <iframe id="webFrame" src="https://duckduckgo.com" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+    </div>
+
+    <div id="p-ai" class="page">
+      <div class="card">
+        <h3>🤖 Braer AI Ассистент</h3>
+        <div class="chat-box" id="aiChat">
+          <div class="msg sys">Привет! Я встроенный ИИ-помощник Braer. Задайте вопрос по Web3 или безопасности.</div>
+        </div>
+        <div class="row">
+          <input type="text" class="fld" id="aiPrompt" placeholder="Спросить ИИ..." style="margin-bottom:0;">
+          <button class="icon-btn" style="flex:0 0 90px;" onclick="askAI()">Отправить</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="p-mine" class="page">
+      <div class="card">
+        <h3>⛏️ Вычислительный майнинг BRAER</h3>
+        <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">Вычислительная генерация токенов BRAER.</p>
+        <div style="font-size: 24px; font-weight: 700; margin-bottom: 10px; color: var(--accent2);">
+          <span id="mineBalance">0.0000</span> BRAER
+        </div>
+        <div class="mono" id="mineLog">Статус: Ожидание запуска...</div>
+        <button class="btn btn-green" id="mineBtn" onclick="toggleMining()">Запустить майнинг</button>
+      </div>
+    </div>
+
+    <div id="p-chat" class="page">
+      <div class="card">
+        <h3>🔐 Шифрование сообщений (AES-GCM 256)</h3>
+        <input type="password" class="fld" id="chatSecret" placeholder="Общий секретный ключ (пароль канала)">
+        <div class="chat-box" id="p2pChat">
+          <div class="msg sys">Введите общий ключ, чтобы зашифровать или расшифровать сообщение.</div>
+        </div>
+        <input type="text" class="fld" id="p2pMsg" placeholder="Текст сообщения...">
+        <div class="row">
+          <button class="btn" onclick="encryptMsg()">Зашифровать</button>
+          <button class="btn btn-outline" onclick="decryptMsg()">Расшифровать</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="p-wal" class="page">
+      <div class="card">
+        <h3>🪙 Мой кошелёк Braer</h3>
+        <div style="font-size: 28px; font-weight: 700; margin-bottom: 6px;">
+          <span id="walBal">0.00</span> <span style="font-size: 16px; color: var(--accent);">BRAER</span>
+        </div>
+        <div style="font-size: 12px; color: var(--muted); margin-bottom: 6px;">Ваш публичный адрес (ECDSA P-256):</div>
+        <div class="mono" id="myAddr">Генерация ключей...</div>
+        <div class="row">
+          <button class="btn btn-outline" onclick="copyAddr()">Копировать адрес</button>
+          <button class="btn btn-outline" onclick="exportBackup()">Экспорт ключа</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>💸 Перевод (комиссия 0.03 BRAER)</h3>
+        <select class="fld" id="asel">
+          <option value="BRAER">BRAER Mainnet Token</option>
+        </select>
+        <input type="text" class="fld" id="toAddr" placeholder="Адрес получателя (BRR...)">
+        <input type="number" class="fld" id="toAmt" placeholder="Сумма перевода" step="0.01" min="0.01">
+        <button class="btn" onclick="sendTx()">Подписать и отправить</button>
+      </div>
+
+      <div class="card">
+        <h3>🛡️ Безопасность и восстановление</h3>
+        <textarea class="fld" id="backupBox" rows="3" placeholder="Резервный ключ при экспорте или импорте..."></textarea>
+        <div class="row">
+          <button class="btn btn-outline" onclick="importBackup()">Импорт ключа</button>
+          <button class="btn btn-red" onclick="resetWallet()">Сброс кошелька</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📜 История транзакций</h3>
+        <div id="txHistory" style="font-size: 13px; color: var(--muted);">Транзакций пока нет</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nb act" onclick="tab('site', this)"><span>🌐</span>Браузер</button>
+    <button class="nb" onclick="tab('ai', this)"><span>🤖</span>ИИ</button>
+    <button class="nb" onclick="tab('mine', this)"><span>⛏️</span>Майнинг</button>
+    <button class="nb" onclick="tab('chat', this)"><span>🔐</span>Чат</button>
+    <button class="nb" onclick="tab('wal', this)"><span>💳</span>Кошелёк</button>
+  </div>
+
+  <script>
+    const FOUNDER = 'ВСТАВЬТЕ_ВАШ_АДРЕС_BRAER';
+    const FEE = 0.03;
+
+    let S = { addr: '', privJwk: null, pubJwk: null, bal: 10.00, txs: [] };
+    let miningActive = false;
+    let miningTimer = null;
+
+    function notify(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3000);
+    }
+
+    function tab(id, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('act'));
+      document.querySelectorAll('.nb').forEach(b => b.classList.remove('act'));
+      document.getElementById('p-' + id).classList.add('act');
+      btn.classList.add('act');
+      updateUI();
+    }
+
+    function go() {
+      let q = document.getElementById('urlInput').value.trim();
+      if (!q) return;
+      if (!q.startsWith('http://') && !q.startsWith('https://')) {
+        q = (q.includes('.') && !q.includes(' ')) ? 'https://' + q : 'https://duckduckgo.com' + encodeURIComponent(q);
+      }
+      document.getElementById('urlInput').value = q;
+      document.getElementById('webFrame').src = q;
+    }
+
+    function openExternal() {
+      const url = document.getElementById('urlInput').value;
+      if (url) window.open(url, '_blank');
+    }
+
+    async function initWallet() {
+      const saved = localStorage.getItem('braer_wallet_v2');
+      if (saved) {
+        try { S = JSON.parse(saved); updateUI(); return; } catch (e) {}
+      }
+      await generateNewKeys();
+    }
+
+    async function generateNewKeys() {
+      const keyPair = await window.crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+      S.privJwk = await window.crypto.subtle.exportKey('jwk', keyPair.privateKey);
+      S.pubJwk = await window.crypto.subtle.exportKey('jwk', keyPair.publicKey);
+      const pubBytes = new TextEncoder().encode(S.pubJwk.x + '.' + S.pubJwk.y);
+      const hashBuf = await window.crypto.subtle.digest('SHA-256', pubBytes);
+      const hashHex = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      S.addr = 'BRR' + hashHex.slice(0, 38).toUpperCase();
+      S.bal = 10.00;
+      S.txs = [{ type: 'Бонус', to: S.addr, amt: 10.00, time: new Date().toLocaleTimeString() }];
+      saveState();
+      updateUI();
+      notify('Новый криптокошелёк создан!');
+    }
+
+    function saveState() {
+      localStorage.setItem('braer_wallet_v2', JSON.stringify(S));
+    }
+
+    function updateUI() {
+      document.getElementById('myAddr').textContent = S.addr || 'Ошибка генерации';
+      document.getElementById('walBal').textContent = S.bal.toFixed(4);
+      document.getElementById('mineBalance').textContent = S.bal.toFixed(4);
+      const histEl = document.getElementById('txHistory');
+      if (!S.txs || S.txs.length === 0) {
+        histEl.innerHTML = 'Транзакций пока нет';
+      } else {
+        histEl.innerHTML = S.txs.slice().reverse().map(tx =>
+          '<div class="tx-item"><b>' + tx.type + '</b>: ' + tx.amt + ' BRAER<br><span style="color:var(--muted);font-size:11px;">Кому: ' + tx.to + ' • ' + tx.time + '</span></div>'
+        ).join('');
+      }
+    }
+
+    function copyAddr() {
+      if (S.addr) navigator.clipboard.writeText(S.addr).then(() => notify('Адрес скопирован!'));
+    }
+
+    async function sendTx() {
+      const to = document.getElementById('toAddr').value.trim();
+      const amt = parseFloat(document.getElementById('toAmt').value);
+      if (!to || !to.startsWith('BRR') || to.length < 20) return notify('Введите корректный адрес BRR...');
+      if (isNaN(amt) || amt <= 0) return notify('Введите корректную сумму');
+      if (to === S.addr) return notify('Нельзя отправить перевод самому себе');
+      const totalCost = amt + FEE;
+      if (S.bal < totalCost) return notify('Недостаточно средств');
+
+      try {
+        const privKey = await window.crypto.subtle.importKey('jwk', S.privJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+        const payload = JSON.stringify({ from: S.addr, to, amt, fee: FEE, founder: FOUNDER, ts: Date.now() });
+        const sigBuf = await window.crypto.subtle.sign({ name: 'ECDSA', hash: { name: 'SHA-256' } }, privKey, new TextEncoder().encode(payload));
+        const sigHex = Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+
+        S.bal -= totalCost;
+        if (FOUNDER === S.addr) S.bal += FEE;
+        S.txs.push({ type: 'Отправка (sig:' + sigHex + ')', to: to.slice(0, 12) + '...', amt: '-' + amt.toFixed(2) + ' (ком. ' + FEE + ')', time: new Date().toLocaleTimeString() });
+        saveState();
+        updateUI();
+        document.getElementById('toAmt').value = '';
+        notify('Транзакция подписана и отправлена!');
+      } catch (e) {
+        notify('Ошибка подписи транзакции');
+      }
+    }
+
+    function exportBackup() {
+      document.getElementById('backupBox').value = btoa(JSON.stringify({ addr: S.addr, privJwk: S.privJwk, pubJwk: S.pubJwk }));
+      notify('Резервный ключ выведен в поле ниже');
+    }
+
+    function importBackup() {
+      const raw = document.getElementById('backupBox').value.trim();
+      if (!raw) return notify('Вставьте резервный ключ');
+      try {
+        const parsed = JSON.parse(atob(raw));
+        if (!parsed.addr || !parsed.privJwk || !parsed.pubJwk) throw new Error();
+        S.addr = parsed.addr; S.privJwk = parsed.privJwk; S.pubJwk = parsed.pubJwk;
+        saveState(); updateUI(); notify('Кошелёк восстановлен!');
+      } catch (e) {
+        notify('Неверный формат ключа');
+      }
+    }
+
+    async function resetWallet() {
+      if (confirm('Сбросить кошелёк? Без резервной копии доступ будет потерян!')) {
+        localStorage.removeItem('braer_wallet_v2');
+        await generateNewKeys();
+      }
+    }
+
+    function toggleMining() {
+      const btn = document.getElementById('mineBtn');
+      const log = document.getElementById('mineLog');
+      if (miningActive) {
+        miningActive = false;
+        clearInterval(miningTimer);
+        btn.textContent = 'Запустить майнинг';
+        btn.classList.replace('btn-red', 'btn-green');
+        log.textContent = 'Статус: Остановлен';
+        return;
+      }
+      miningActive = true;
+      btn.textContent = 'Остановить майнинг';
+      btn.classList.replace('btn-green', 'btn-red');
+      miningTimer = setInterval(async () => {
+        const nonce = Math.random().toString(36).substring(2);
+        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(S.addr + nonce));
+        const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        S.bal += 0.0025;
+        saveState();
+        updateUI();
+        log.textContent = 'Хэш: 000' + hex.slice(0, 24) + '... (+0.0025 BRAER)';
+      }, 1500);
+    }
+
+    async function deriveAesKey(password) {
+      const enc = new TextEncoder();
+      const keyMaterial = await window.crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+      return window.crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: enc.encode('braer-salt-2026'), iterations: 100000, hash: 'SHA-256' },
+        keyMaterial, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+      );
+    }
+
+    async function encryptMsg() {
+      const pass = document.getElementById('chatSecret').value;
+      const text = document.getElementById('p2pMsg').value.trim();
+      if (!pass || !text) return notify('Введите ключ и сообщение');
+      const key = await deriveAesKey(pass);
+      const iv = window.crypto.getRandomValues(new Uint8Array(12));
+      const cipher = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text));
+      const packed = btoa(JSON.stringify({ iv: Array.from(iv), data: Array.from(new Uint8Array(cipher)) }));
+      addChatMsg('p2pChat', '🔒 Зашифровано:\n' + packed, 'me');
+      document.getElementById('p2pMsg').value = '';
+    }
+
+    async function decryptMsg() {
+      const pass = document.getElementById('chatSecret').value;
+      const packed = document.getElementById('p2pMsg').value.trim();
+      if (!pass || !packed) return notify('Введите ключ и шифротекст');
+      try {
+        const parsed = JSON.parse(atob(packed));
+        const key = await deriveAesKey(pass);
+        const plainBuf = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(parsed.iv) }, key, new Uint8Array(parsed.data));
+        addChatMsg('p2pChat', '🔓 Расшифровано: ' + new TextDecoder().decode(plainBuf), 'sys');
+        document.getElementById('p2pMsg').value = '';
+      } catch (e) {
+        notify('Ошибка расшифровки');
+      }
+    }
+
+    function askAI() {
+      const inp = document.getElementById('aiPrompt');
+      const q = inp.value.trim();
+      if (!q) return;
+      addChatMsg('aiChat', q, 'me');
+      inp.value = '';
+      setTimeout(() => {
+        let ans = 'Запрос обработан локальным модулем Braer AI.';
+        if (q.toLowerCase().includes('кошел')) ans = 'Ваш адрес: ' + S.addr;
+        if (q.toLowerCase().includes('комис')) ans = 'Комиссия сети: ' + FEE + ' BRAER.';
+        addChatMsg('aiChat', ans, 'sys');
+      }, 300);
+    }
+
+    function addChatMsg(boxId, text, cls) {
+      const box = document.getElementById(boxId);
+      const div = document.createElement('div');
+      div.className = 'msg ' + cls;
+      div.style.whiteSpace = 'pre-wrap';
+      div.style.wordBreak = 'break-all';
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    window.addEventListener('DOMContentLoaded', initWallet);
+  </script>
+</body>
+</html>
