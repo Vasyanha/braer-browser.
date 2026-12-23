@@ -11,9 +11,10 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
       - name: Init Capacitor & Build APK
         run: |
+          mkdir -p www
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init Braer com.braer.browser --web-dir=www
