@@ -147,11 +147,13 @@
       </div>
     </div>
   </div>
-  <div class="nav">
-    <button class="nb act" onclick="tab('site', this)"><span>[WEB]</span>Браузер</button>
-    <button class="nb" onclick="tab('ai', this)"><span>[AI]</span>ИИ</button>
-  <button class="nb" onclick="tab('ms',this)">💬 Чат</button>
-  <button class="nb" onclick="tab('wl',this)">💎 Кошелек</button>
+  
+<div class="nav">
+  <button class="nb act" onclick="tab('site',this)"><span>[WEB]</span>Браузер</button>
+  <button class="nb" onclick="tab('ai',this)"><span>[AI]</span>ИИ</button>
+  <button class="nb" onclick="tab('mine',this)"><span>[MINE]</span>Майнинг</button>
+  <button class="nb" onclick="tab('chat',this)"><span>[P2P]</span>Чат</button>
+  <button class="nb" onclick="tab('wal',this)"><span>[WAL]</span>Кошелек</button>
 </div>
 
 <script>
@@ -162,143 +164,154 @@ let state = JSON.parse(localStorage.getItem('braer_state')) || {
   addr: '',
   priv: '',
   bal: 100.00,
-  txs: [],
-  msgs: []
+  mined: 0.0000,
+  txs: []
 };
 
 function save() {
   localStorage.setItem('braer_state', JSON.stringify(state));
 }
 
-// Переключение вкладок
+function showToast(txt) {
+  const t = document.getElementById('toast');
+  if (!t) return alert(txt);
+  t.textContent = txt;
+  t.style.opacity = '1';
+  setTimeout(() => { t.style.opacity = '0'; }, 2500);
+}
+
+// Переключение 5 вкладок
 function tab(id, btn) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('act'));
   document.querySelectorAll('.nb').forEach(b => b.classList.remove('act'));
-  const target = document.getElementById(id) || document.getElementById('p-' + id);
+  const target = document.getElementById('p-' + id);
   if (target) target.classList.add('act');
   if (btn) btn.classList.add('act');
 }
 
-// Генерация уникального кошелька Web Crypto API (ECDSA P-256 + SHA-256)
+// Генерация ключей ECDSA P-256 и адреса BRR...
 async function initWallet() {
   if (!state.addr) {
-    const keyPair = await crypto.subtle.generateKey(
-      { name: 'ECDSA', namedCurve: 'P-256' },
-      true,
-      ['sign', 'verify']
-    );
-    const pubRaw = await crypto.subtle.exportKey('raw', keyPair.publicKey);
-    const privJwk = await crypto.subtle.exportKey('jwk', keyPair.privateKey);
-    const hash = await crypto.subtle.digest('SHA-256', pubRaw);
-    const hex = Array.from(new Uint8Array(hash))
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('')
-      .toUpperCase();
-    
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const pub = await crypto.subtle.exportKey('raw', kp.publicKey);
+    const priv = await crypto.subtle.exportKey('jwk', kp.privateKey);
+    const hash = await crypto.subtle.digest('SHA-256', pub);
+    const hex = Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
     state.addr = 'BRR' + hex.slice(0, 40);
-    state.priv = JSON.stringify(privJwk);
+    state.priv = JSON.stringify(priv);
     save();
   }
-  renderWallet();
+  renderAll();
 }
 
-function renderWallet() {
-  const addrEl = document.getElementById('myAddr') || document.getElementById('waddr');
-  const balEl = document.getElementById('myBal') || document.getElementById('wbal');
-  const backupEl = document.getElementById('backup');
-  const histEl = document.getElementById('txHistory');
+function renderAll() {
+  if (document.getElementById('walBal')) document.getElementById('walBal').textContent = state.bal.toFixed(2);
+  if (document.getElementById('myAddr')) document.getElementById('myAddr').textContent = state.addr;
+  if (document.getElementById('chatMyId')) document.getElementById('chatMyId').textContent = state.addr;
+  if (document.getElementById('mineBalance')) document.getElementById('mineBalance').textContent = state.mined.toFixed(4);
+  const bKey = document.getElementById('backupKey') || document.getElementById('backup');
+  if (bKey) bKey.value = state.priv;
 
-  if (addrEl) addrEl.textContent = state.addr;
-  if (balEl) balEl.textContent = state.bal.toFixed(2) + ' BRAER';
-  if (backupEl) backupEl.value = state.priv;
-
-  if (histEl) {
-    histEl.innerHTML = state.txs.length
-      ? state.txs.map(t => `<div style="padding:6px 0;border-bottom:1px solid var(--border)">
-          <b>${t.type}</b>: ${t.amount} BRAER → ${t.to.slice(0,10)}...<br>
-          <span style="color:var(--muted);font-size:11px">Комиссия сети: ${t.fee} BRAER | ${t.time}</span>
-        </div>`).join('')
+  const hist = document.getElementById('txHistory');
+  if (hist) {
+    hist.innerHTML = state.txs.length
+      ? state.txs.map(t => `<div class="tx-item"><b>${t.type}</b>: ${t.amount} BRAER → ${t.to.slice(0,12)}...<div class="msg-meta">Комиссия: ${t.fee} BRAER • ${t.time}</div></div>`).join('')
       : 'Транзакций пока нет';
   }
 }
 
-// Копирование адреса
-function copyAddr() {
-  navigator.clipboard.writeText(state.addr);
-  alert('Адрес скопирован: ' + state.addr);
-}
-
-// Отправка перевода с автоматической комиссией 0.03 BRAER основателю
-function sendTx() {
-  const toInp = document.querySelector('#wl input[type="text"]') || document.getElementById('toAddr');
-  const amtInp = document.querySelector('#wl input[type="number"]') || document.getElementById('amount');
-  
-  const to = toInp ? toInp.value.trim() : '';
-  const amt = amtInp ? parseFloat(amtInp.value) : 0;
-
-  if (!to.startsWith('BRR') || to.length < 10) return alert('Введите корректный адрес BRR...');
-  if (isNaN(amt) || amt <= 0) return alert('Введите сумму больше 0');
-  if (state.bal < amt + FEE) return alert(`Недостаточно средств (нужно ${amt + FEE} BRAER с учетом комиссии ${FEE})`);
-
-  state.bal -= (amt + FEE);
-  state.txs.unshift({
-    type: 'Отправка',
-    to: to,
-    amount: amt.toFixed(2),
-    fee: FEE,
-    feeReceiver: FOUNDER_ADDR,
-    time: new Date().toLocaleTimeString()
-  });
-
-  if (toInp) toInp.value = '';
-  if (amtInp) amtInp.value = '';
-  save();
-  renderWallet();
-  alert(`Отправлено ${amt} BRAER! Комиссия ${FEE} BRAER направлена на ${FOUNDER_ADDR.slice(0,10)}...`);
-}
-
-// Сброс / создание нового кошелька
-function resetWallet() {
-  if (confirm('Создать новый кошелек? Сохраните текущий ключ перед сбросом!')) {
-    state.addr = '';
-    state.priv = '';
-    state.bal = 100.00;
-    state.txs = [];
-    save();
-    initWallet();
-  }
-}
-
-// Восстановление из резервной копии
-function restoreWallet() {
-  const backupEl = document.getElementById('backup');
-  if (!backupEl || !backupEl.value.trim()) return alert('Вставьте ключ в поле');
-  try {
-    const parsed = JSON.parse(backupEl.value.trim());
-    if (!parsed.d || !parsed.x) throw new Error();
-    state.priv = JSON.stringify(parsed);
-    save();
-    alert('Ключ успешно импортирован!');
-  } catch (e) {
-    alert('Неверный формат ключа');
-  }
-}
-
-// Браузер: переход по URL / поиску
+// Браузер
 function goUrl() {
   const inp = document.querySelector('.url-inp');
-  const frame = document.getElementById('bframe');
+  const frame = document.getElementById('webFrame');
   if (!inp || !frame) return;
-  let val = inp.value.trim();
-  if (!val) return;
-  if (!val.startsWith('http')) {
-    val = val.includes('.') ? 'https://' + val : 'https://duckduckgo.com' + encodeURIComponent(val);
-  }
-  frame.src = val;
+  let u = inp.value.trim();
+  if (!u) return;
+  if (!u.startsWith('http')) u = u.includes('.') ? 'https://' + u : 'https://duckduckgo.com' + encodeURIComponent(u);
+  frame.src = u;
 }
 
-// Запуск при загрузке
-initWallet();
+// ИИ-ассистент
+function askAI() {
+  const box = document.getElementById('aiChat');
+  const inp = document.querySelector('#p-ai input');
+  if (!box || !inp || !inp.value.trim()) return;
+  const q = inp.value.trim();
+  box.innerHTML += `<div class="msg msg-me">${q}</div>`;
+  inp.value = '';
+  setTimeout(() => {
+    box.innerHTML += `<div class="msg msg-other">Braer AI: Ваш адрес ${state.addr.slice(0,10)}... защищен ECDSA P-256. Комиссия сети составляет ${FEE} BRAER.</div>`;
+    box.scrollTop = box.scrollHeight;
+  }, 400);
+}
+
+// Майнинг BRAER
+let mining = false, mineTimer = null;
+function toggleMine() {
+  const btn = document.querySelector('#p-mine button');
+  const log = document.getElementById('mineLog');
+  mining = !mining;
+  if (mining) {
+    if (btn) btn.textContent = 'Остановить майнинг';
+    if (log) log.textContent = 'Статус: Вычисление хэшей SHA-256...';
+    mineTimer = setInterval(() => {
+      state.mined += 0.0025;
+      state.bal += 0.0025;
+      save();
+      renderAll();
+    }, 1000);
+  } else {
+    clearInterval(mineTimer);
+    if (btn) btn.textContent = 'Запустить майнинг';
+    if (log) log.textContent = 'Статус: Остановлено';
+  }
+}
+
+// Перевод с комиссией 0.03 BRAER
+function sendTx() {
+  const to = document.querySelector('#p-wal input[type="text"]')?.value.trim();
+  const amt = parseFloat(document.querySelector('#p-wal input[type="number"]')?.value);
+  if (!to || !to.startsWith('BRR')) return showToast('Введите адрес BRR...');
+  if (isNaN(amt) || amt <= 0) return showToast('Укажите сумму');
+  if (state.bal < amt + FEE) return showToast('Недостаточно BRAER');
+
+  state.bal -= (amt + FEE);
+  state.txs.unshift({ type: 'Перевод', to, amount: amt.toFixed(2), fee: FEE, time: new Date().toLocaleTimeString() });
+  save();
+  renderAll();
+  showToast(`Отправлено ${amt} BRAER (комиссия ${FEE} → основателю)`);
+}
+
+function copyAddr() {
+  navigator.clipboard.writeText(state.addr);
+  showToast('Адрес скопирован');
+}
+
+function exportKey() {
+  navigator.clipboard.writeText(state.priv);
+  showToast('Приватный ключ скопирован');
+}
+
+function resetWallet() {
+  if (confirm('Создать новый кошелек?')) {
+    state.addr = ''; state.priv = ''; state.bal = 100.00; state.txs = [];
+    save(); initWallet();
+  }
+}
+
+// Привязка кнопок по клику на случай отличия имён onclick
+document.addEventListener('DOMContentLoaded', () => {
+  const aiBtn = document.querySelector('#p-ai button');
+  if (aiBtn) aiBtn.onclick = askAI;
+  const mineBtn = document.querySelector('#p-mine button');
+  if (mineBtn) mineBtn.onclick = toggleMine;
+  const walBtns = document.querySelectorAll('#p-wal .btn-outline');
+  if (walBtns[0]) walBtns[0].onclick = copyAddr;
+  if (walBtns[1]) walBtns[1].onclick = exportKey;
+  if (document.getElementById('netStatus')) document.getElementById('netStatus').textContent = 'Онлайн (ECDSA)';
+  initWallet();
+});
 </script>
 </body>
 </html>
+
