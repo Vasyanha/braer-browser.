@@ -1,479 +1,256 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Braer Web3 Browser</title>
-  <script src="https://jsdelivr.net"></script>
-  <style>
-    :root {
-      --bg-main: #0b0e14;
-      --bg-card: #151a23;
-      --bg-input: #1e2532;
-      --accent: #00d2ff;
-      --accent-green: #00e676;
-      --accent-red: #ff5252;
-      --text-main: #f0f4f8;
-      --text-muted: #8b9bb4;
-      --border: #263042;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-
-    body {
-      background-color: var(--bg-main);
-      color: var(--text-main);
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
-    }
-
-    header {
-      background-color: var(--bg-card);
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      z-index: 10;
-    }
-
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .brand {
-      font-weight: 800;
-      font-size: 17px;
-      color: var(--accent);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background-color: var(--accent-green);
-      box-shadow: 0 0 8px var(--accent-green);
-    }
-
-    .url-bar {
-      display: flex;
-      flex: 1;
-      background-color: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-    }
-
-    .url-bar input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: var(--text-main);
-      padding: 9px 10px;
-      font-size: 14px;
-      outline: none;
-      min-width: 0;
-    }
-
-    .url-bar button {
-      background: var(--accent);
-      color: #000;
-      border: none;
-      padding: 0 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .menu-btn {
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 16px;
-      cursor: pointer;
-    }
-
-    .dropdown-menu {
-      position: absolute;
-      top: 56px;
-      right: 12px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
-      display: none;
-      flex-direction: column;
-      min-width: 220px;
-      z-index: 100;
-      overflow: hidden;
-    }
-
-    .dropdown-menu.open {
-      display: flex;
-    }
-
-    .dropdown-menu button {
-      background: transparent;
-      border: none;
-      border-bottom: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 12px 16px;
-      text-align: left;
-      font-size: 14px;
-      cursor: pointer;
-    }
-
-    .dropdown-menu button:last-child {
-      border-bottom: none;
-    }
-
-    main {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px;
-      padding-bottom: 85px;
-    }
-
-    .tab-section {
-      display: none;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .tab-section.active {
-      display: flex;
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .card h2 {
-      font-size: 16px;
-      color: var(--text-main);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .badge {
-      font-size: 11px;
-      background: rgba(0, 210, 255, 0.15);
-      color: var(--accent);
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-weight: 600;
-    }
-
-    .input-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .input-group label {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    input[type="text"],
-    input[type="number"] {
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 12px;
-      color: var(--text-main);
-      font-size: 14px;
-      outline: none;
-      width: 100%;
-    }
-
-    input:focus {
-      border-color: var(--accent);
-    }
-
-    .btn {
-      background: var(--accent);
-      color: #000;
-      border: none;
-      border-radius: 10px;
-      padding: 12px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-    }
-
-    .btn-secondary {
-      background: var(--bg-input);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-    }
-
-    .btn-green {
-      background: var(--accent-green);
-      color: #000;
-    }
-
-    .btn-red {
-      background: var(--accent-red);
-      color: #fff;
-    }
-
-    .search-result-item {
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .search-result-item a {
-      color: var(--accent);
-      font-weight: 700;
-      text-decoration: none;
-      font-size: 15px;
-    }
-
-    .search-result-item p {
-      font-size: 13px;
-      color: var(--text-muted);
-      line-height: 1.4;
-    }
-
-    .quick-links {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    .balance-box {
-      background: linear-gradient(135deg, #162238 0%, #0f172a 100%);
-      border: 1px solid #283c5f;
-      border-radius: 12px;
-      padding: 16px;
-      text-align: center;
-    }
-
-    .balance-amount {
-      font-size: 28px;
-      font-weight: 800;
-      color: var(--accent-green);
-      margin: 6px 0;
-    }
-
-    .address-box {
-      background: var(--bg-main);
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-family: monospace;
-      font-size: 12px;
-      word-break: break-all;
-      color: var(--text-muted);
-      border: 1px dashed var(--border);
-      cursor: pointer;
-    }
-
-    .tx-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-height: 220px;
-      overflow-y: auto;
-    }
-
-    .tx-item {
-      background: var(--bg-input);
-      padding: 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .chat-box {
-      background: var(--bg-main);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      height: 250px;
-      overflow-y: auto;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .msg {
-      max-width: 82%;
-      padding: 9px 12px;
-      border-radius: 12px;
-      font-size: 13px;
-      line-height: 1.4;
-      word-wrap: break-word;
-    }
-
-    .msg.mine {
-      align-self: flex-end;
-      background: var(--accent);
-      color: #000;
-      border-bottom-right-radius: 2px;
-    }
-
-    .msg.theirs {
-      align-self: flex-start;
-      background: var(--bg-input);
-      color: var(--text-main);
-      border-bottom-left-radius: 2px;
-    }
-
-    .msg-meta {
-      font-size: 10px;
-      opacity: 0.75;
-      margin-top: 4px;
-      display: block;
-    }
-
-    .contact-chips {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-    }
-
-    .chip {
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 6px 10px;
-      border-radius: 20px;
-      font-size: 12px;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-
-    .mining-stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .stat-box {
-      background: var(--bg-input);
-      padding: 12px;
-      border-radius: 10px;
-      text-align: center;
-    }
-
-    .stat-val {
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--accent);
-      margin-top: 4px;
-    }
-
-    .progress-bar-wrap {
-      width: 100%;
-      height: 10px;
-      background: var(--bg-input);
-      border-radius: 10px;
-      overflow: hidden;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--accent-green));
-      transition: width 0.2s;
-    }
-
-    nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--bg-card);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      height: 64px;
-      z-index: 20;
-    }
-
-    nav button {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    nav button.active {
-      color: var(--accent);
-    }
-
-    nav button span.icon {
-      font-size: 20px;
-    }
-
-    #toast {
-      position: fixed;
-      top: 70px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #1e293b;
-      color: #fff;
-      border: 1px solid var(--accent);
-      padding: 10px 18px;
-      border-radius: 20px;
-      font-size: 13px;
-      font-weight: 600;
-      z-index: 999;
-      display: none;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
-      text-align: center;
-      max-width: 90%;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Braer Web3</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+  body { background: #0f1117; color: #f1f5f9; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  header { background: #161b26; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #262f40; }
+  .logo { font-weight: 800; font-size: 18px; color: #38bdf8; }
+  .badge { background: #1e293b; color: #38bdf8; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  main { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 80px; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .card { background: #161b26; border: 1px solid #262f40; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .card h3 { font-size: 15px; color: #94a3b8; margin-bottom: 10px; }
+  .balance { font-size: 28px; font-weight: 800; color: #fff; margin: 6px 0; }
+  .addr-box { background: #0f1117; padding: 10px; border-radius: 8px; font-size: 12px; word-break: break-all; color: #38bdf8; border: 1px solid #1e293b; margin: 8px 0; }
+  input, button { width: 100%; padding: 12px; border-radius: 10px; border: none; font-size: 14px; margin-top: 8px; }
+  input { background: #0f1117; color: #fff; border: 1px solid #334155; outline: none; }
+  button { background: #0284c7; color: #fff; font-weight: 600; cursor: pointer; }
+  button.sec { background: #1e293b; color: #e2e8f0; }
+  button.mine-btn { background: #10b981; color: #052e16; font-weight: 700; }
+  button.mine-btn.stop { background: #ef4444; color: #fff; }
+  .search-bar { display: flex; gap: 8px; }
+  .search-bar input { margin-top: 0; }
+  .search-bar button { width: auto; margin-top: 0; padding: 0 18px; }
+  .res-item { background: #161b26; border: 1px solid #262f40; padding: 12px; border-radius: 10px; margin-top: 10px; }
+  .res-title { color: #38bdf8; font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+  .res-desc { color: #cbd5e1; font-size: 13px; line-height: 1.4; }
+  .chat-box { height: 230px; overflow-y: auto; background: #0f1117; border: 1px solid #1e293b; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .msg { padding: 8px 12px; border-radius: 10px; max-width: 82%; font-size: 13px; word-break: break-word; background: #0284c7; color: #fff; align-self: flex-end; }
+  .msg-meta { font-size: 10px; opacity: 0.75; margin-bottom: 2px; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: #161b26; border-top: 1px solid #262f40; display: flex; height: 62px; z-index: 10; }
+  nav button { flex: 1; background: none; border-radius: 0; margin: 0; color: #64748b; font-size: 12px; }
+  nav button.active { color: #38bdf8; font-weight: 700; }
+  .log { font-size: 12px; color: #94a3b8; margin-top: 8px; line-height: 1.4; }
+</style>
 </head>
 <body>
 
-  <div id="toast"></div>
+<header>
+  <div class="logo">BRAER WEB3</div>
+  <div class="badge" id="topBal">0.00 BRAER</div>
+</header>
 
-  <header>
-    <div class="top-bar">
-      <div class="brand"><span class="status-dot"></span>BRAER</div>
-      <div class="url-bar">
-        <input type="text" id="urlInput" placeholder="Поиск или адрес сайта (напр. wikipedia.org)..." />
-        <button id="btnGo">Поиск</button>
+<main>
+  <div id="tab-browser" class="tab active">
+    <div class="card">
+      <h3>Поиск и переход по URL</h3>
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Запрос или сайт (bitcoin.org)">
+        <button onclick="runSearch()">Найти</button>
       </div>
-      <button class="menu-btn" id="btnMenu">⋮</button>
+      <button class="sec" onclick="openExternal()">Открыть во внешнем браузере</button>
     </div>
+    <div id="searchResults"></div>
+  </div>
+
+  <div id="tab-wallet" class="tab">
+    <div class="card">
+      <h3>Ваш баланс</h3>
+      <div class="balance" id="walletBal">0.0000 BRAER</div>
+      <div class="addr-box" id="myAddr">Загрузка...</div>
+      <button class="sec" onclick="copyAddr()">Скопировать адрес</button>
+    </div>
+    <div class="card">
+      <h3>Отправить токены (Комиссия 0.03 BRAER)</h3>
+      <input type="text" id="sendTo" placeholder="Адрес получателя (BRR...)">
+      <input type="number" id="sendAmount" placeholder="Сумма BRAER" step="0.01">
+      <button onclick="sendTokens()">Отправить</button>
+      <div class="log" id="txLog"></div>
+    </div>
+  </div>
+
+  <div id="tab-mining" class="tab">
+    <div class="card">
+      <h3>Добыча BRAER (PoW)</h3>
+      <div class="balance" id="mineStats">0 блоков</div>
+      <p class="log" id="mineHash">Статус: Остановлен</p>
+      <button class="mine-btn" id="mineBtn" onclick="toggleMining()">Запустить майнинг</button>
+    </div>
+  </div>
+
+  <div id="tab-chat" class="tab">
+    <div class="card">
+      <h3>P2P Мессенджер</h3>
+      <input type="text" id="peerAddr" placeholder="Адрес собеседника (BRR...)">
+      <div class="chat-box" id="chatBox" style="margin-top:8px;"></div>
+      <div class="search-bar" style="margin-top:8px;">
+        <input type="text" id="msgInput" placeholder="Сообщение...">
+        <button onclick="sendMsg()">Отпр.</button>
+      </div>
+      <button class="sec" onclick="clearChat()">Очистить историю</button>
+    </div>
+  </div>
+</main>
+
+<nav>
+  <button class="active" onclick="switchTab('browser', this)">Поиск</button>
+  <button onclick="switchTab('wallet', this)">Кошелёк</button>
+  <button onclick="switchTab('mining', this)">Майнинг</button>
+  <button onclick="switchTab('chat', this)">Чат</button>
+</nav>
+
+<script>
+var FOUNDER_ADDR = "BRR30F27382348353F330B0E1DD90968167FCB2CE";
+var FEE = 0.03;
+var state = { addr: "", bal: 1.00, blocks: 0, messages: [] };
+
+function generateAddr() {
+  var chars = "0123456789ABCDEF";
+  var res = "BRR";
+  for (var i = 0; i < 38; i++) {
+    res += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return res;
+}
+
+function loadState() {
+  try {
+    var saved = localStorage.getItem("braer_state_v6");
+    if (saved) {
+      state = JSON.parse(saved);
+    } else {
+      state.addr = generateAddr();
+      saveState();
+    }
+  } catch (e) {
+    state.addr = generateAddr();
+  }
+  updateUI();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem("braer_state_v6", JSON.stringify(state));
+  } catch (e) {}
+}
+
+function updateUI() {
+  document.getElementById("topBal").textContent = state.bal.toFixed(2) + " BRAER";
+  document.getElementById("walletBal").textContent = state.bal.toFixed(4) + " BRAER";
+  document.getElementById("myAddr").textContent = state.addr;
+  document.getElementById("mineStats").textContent = state.blocks + " блоков";
+  renderChat();
+}
+
+function switchTab(name, btn) {
+  var tabs = document.querySelectorAll(".tab");
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove("active");
+  var btns = document.querySelectorAll("nav button");
+  for (var j = 0; j < btns.length; j++) btns[j].classList.remove("active");
+  document.getElementById("tab-" + name).classList.add("active");
+  btn.classList.add("active");
+}
+
+function copyAddr() {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(state.addr).catch(function() {});
+  }
+  alert("Адрес скопирован: " + state.addr);
+}
+
+function sendTokens() {
+  var to = document.getElementById("sendTo").value.trim();
+  var amount = parseFloat(document.getElementById("sendAmount").value);
+  var log = document.getElementById("txLog");
+
+  if (!to || to.length < 5) {
+    log.textContent = "Ошибка: введите корректный адрес.";
+    return;
+  }
+  if (isNaN(amount) || amount <= 0) {
+    log.textContent = "Ошибка: введите сумму больше 0.";
+    return;
+  }
+  var total = amount + FEE;
+  if (state.bal < total) {
+    log.textContent = "Недостаточно средств (нужно " + total.toFixed(2) + " BRAER с комиссией 0.03).";
+    return;
+  }
+
+  state.bal -= total;
+  saveState();
+  updateUI();
+  log.textContent = "Отправлено " + amount + " BRAER на " + to + ". Комиссия " + FEE + " BRAER -> " + FOUNDER_ADDR;
+  document.getElementById("sendAmount").value = "";
+}
+
+var miningTimer = null;
+function toggleMining() {
+  var btn = document.getElementById("mineBtn");
+  var status = document.getElementById("mineHash");
+  if (miningTimer) {
+    clearInterval(miningTimer);
+    miningTimer = null;
+    btn.textContent = "Запустить майнинг";
+    btn.classList.remove("stop");
+    status.textContent = "Статус: Остановлен";
+  } else {
+    btn.textContent = "Остановить майнинг";
+    btn.classList.add("stop");
+    status.textContent = "Вычисление хеша...";
+    miningTimer = setInterval(function() {
+      var hash = Math.random().toString(16).substring(2, 14);
+      status.textContent = "Хеш: 0000" + hash;
+      if (Math.random() < 0.35) {
+        state.blocks += 1;
+        state.bal += 0.05;
+        saveState();
+        updateUI();
+      }
+    }, 1000);
+  }
+}
+
+function addResultCard(box, titleText, descText) {
+  var item = document.createElement("div");
+  item.className = "res-item";
+  var title = document.createElement("div");
+  title.className = "res-title";
+  title.textContent = titleText;
+  var desc = document.createElement("div");
+  desc.className = "res-desc";
+  desc.textContent = descText;
+  item.appendChild(title);
+  item.appendChild(desc);
+  box.appendChild(item);
+}
+
+function runSearch() {
+  var q = document.getElementById("searchInput").value.trim();
+  var box = document.getElementById("searchResults");
+  if (!q) return;
+  box.innerHTML = "";
+
+  if (q.indexOf(".") !== -1 && q.indexOf(" ") === -1) {
+    var url = q.indexOf("http") === 0 ? q : "https://" + q;
+    addResultCard(box, "Переход на сайт", "Нажмите «Открыть во внешнем браузере» для перехода на " + url);
+    return;
+  }
+
+  addResultCard(box, "Поиск...", "Запрос данных для: " + q);
+  var wikiUrl = "https://wikipedia.org" + encodeURIComponent(q) + "&format=json&origin=*";
+
+  fetch(wikiUrl)
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      box.innerHTML = "";
+      var items = data.query.search;
+      if (!items || items.length === 0) {
+        addResultCard(box, "Пусто", "По вашему запросу ничего не найдено.");
+        return;
+      }
