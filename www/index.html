@@ -224,12 +224,32 @@ function renderAll() {
 function goUrl() {
   const inp = document.querySelector('.url-inp');
   const frame = document.getElementById('webFrame');
-  if (!inp || !frame) return;
-  let u = inp.value.trim();
-  if (!u) return;
-  if (!u.startsWith('http')) u = u.includes('.') ? 'https://' + u : 'https://duckduckgo.com' + encodeURIComponent(u);
-  frame.src = u;
+  if (!inp) return;
+  let u = inp.value.trim() || inp.placeholder || 'https://example.com';
+  inp.value = u;
+
+  let isSearch = false;
+  if (!/^https?:\/\//i.test(u)) {
+    if (u.includes('.') && !u.includes(' ')) {
+      u = 'https://' + u;
+    } else {
+      isSearch = true;
+      u = 'https://google.com' + '/search?q=' + encodeURIComponent(u);
+    }
+  }
+
+  if (isSearch) {
+    window.open(u, '_blank');
+    return;
+  }
+
+  if (frame) {
+    frame.src = u;
+  } else {
+    window.open(u, '_blank');
+  }
 }
+
 
 // ИИ-ассистент
 function askAI() {
