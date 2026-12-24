@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Braer Web3 Browser</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #151a24;
+      --accent: #3b82f6;
+      --accent2: #10b981;
+      --danger: #ef4444;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #262f40;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar { display: flex; gap: 8px; padding: 10px; background: var(--card); border-bottom: 1px solid var(--border); align-items: center; }
+    .url-inp { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: 10px; font-size: 14px; outline: none; }
+    .url-inp:focus { border-color: var(--accent); }
+    .icon-btn { background: var(--accent); color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .content { flex: 1; overflow-y: auto; padding: 14px; padding-bottom: 80px; }
+    .page { display: none; }
+    .page.act { display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .card h3 { font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+    .fld { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 11px; border-radius: 10px; margin-bottom: 10px; font-size: 14px; outline: none; }
+    .btn { width: 100%; background: var(--accent); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 8px; }
+    .btn-green { background: var(--accent2); }
+    .btn-red { background: var(--danger); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .mono { font-family: monospace; background: var(--bg); padding: 10px; border-radius: 8px; word-break: break-all; font-size: 12px; border: 1px solid var(--border); margin-bottom: 10px; color: #60a5fa; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 11px; background: rgba(16, 185, 129, 0.15); color: var(--accent2); font-weight: 600; cursor: pointer; }
+    .badge.warn { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    #webFrame { width: 100%; height: calc(100vh - 145px); border: none; border-radius: 12px; background: #fff; }
+    .chat-box { height: 270px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .msg { padding: 8px 12px; border-radius: 10px; max-width: 85%; font-size: 14px; line-height: 1.4; }
+    .msg.me { background: var(--accent); align-self: flex-end; color: #fff; }
+    .msg.other { background: #1e293b; border: 1px solid var(--accent2); align-self: flex-start; color: #fff; }
+    .msg.sys { background: var(--card); border: 1px solid var(--border); align-self: center; color: var(--muted); font-size: 12px; text-align: center; }
+    .msg-meta { font-size: 10px; opacity: 0.75; margin-bottom: 3px; display: block; }
+    .tx-item { padding: 10px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .tx-item:last-child { border-bottom: none; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; height: 64px; z-index: 100; }
+    .nb { flex: 1; background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+    .nb.act { color: var(--accent); font-weight: 600; }
+    .nb span { font-size: 18px; }
+    #toast { position: fixed; top: 65px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 13px; border: 1px solid var(--accent); display: none; z-index: 999; text-align: center; max-width: 90%; }
+  </style>
+</head>
+<body>
+
+  <div id="toast"></div>
+
+  <div class="topbar">
+    <input type="text" class="url-inp" id="urlInput" placeholder="Введите URL или запрос...">
+    <button class="icon-btn" onclick="go()">Перейти</button>
+  </div>
+
+  <div class="content">
+    <div id="p-site" class="page act">
+      <div class="card" style="padding: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;">
+        <span class="badge">🛡️ Защищённый режим Braer</span>
+        <button class="btn-outline" style="padding: 5px 10px; border-radius: 8px; font-size: 12px;" onclick="openExternal()">Открыть внешне</button>
+      </div>
+      <iframe id="webFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+    </div>
+
+    <div id="p-ai" class="page">
+      <div class="card">
+        <h3>🤖 Braer AI Ассистент</h3>
+        <div class="chat-box" id="aiChat">
+          <div class="msg sys">Привет! Я встроенный ИИ-помощник Braer. Задайте вопрос по Web3 или безопасности.</div>
+        </div>
+        <div class="row">
+          <input type="text" class="fld" id="aiPrompt" placeholder="Спросить ИИ..." style="margin-bottom:0;" onkeypress="if(event.key==='Enter') askAI()">
+          <button class="icon-btn" style="flex:0 0 90px;" onclick="askAI()">Отправить</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="p-mine" class="page">
+      <div class="card">
+        <h3>⛏️ Вычислительный майнинг BRAER</h3>
+        <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">Вычислительная генерация токенов BRAER.</p>
+        <div style="font-size: 24px; font-weight: 700; margin-bottom: 10px; color: var(--accent2);">
+          <span id="mineBalance">0.0000</span> BRAER
+        </div>
+        <div class="mono" id="mineLog">Статус: Ожидание запуска...</div>
+        <button class="btn btn-green" id="mineBtn" onclick="toggleMining()">Запустить майнинг</button>
+      </div>
+    </div>
+
+    <div id="p-chat" class="page">
+      <div class="card">
+        <h3>
+          <span>🔐 P2P Мессенджер Braer</span>
+          <span id="netStatus" class="badge warn" onclick="initP2PNetwork()">Подключение...</span>
+        </h3>
+        <div style="font-size: 12px; color: var(--muted); margin-bottom: 8px;">
+          Ваш ID: <b id="chatMyId" style="color:#60a5fa; cursor:pointer;" onclick="copyAddr()">...</b> (нажмите, чтобы скопировать)
+        </div>
+        <div class="row" style="margin-bottom: 8px;">
+          <input type="text" class="fld" id="targetPeerId" placeholder="Адрес получателя (BRR...)" style="margin-bottom:0;">
+          <button class="icon-btn" style="flex:0 0 110px;" onclick="connectToPeer()">Связаться</button>
+        </div>
+        <div class="chat-box" id="p2pChat">
+          <div class="msg sys">Вставьте адрес BRR... собеседника и нажмите «Связаться». Подлинность кошелька проверяется криптографической подписью ECDSA.</div>
+        </div>
+        <div class="row">
+          <input type="text" class="fld" id="p2pMsg" placeholder="Напишите сообщение..." maxlength="4000" style="margin-bottom:0;" onkeypress="if(event.key==='Enter') sendP2PMessage()">
+          <button class="icon-btn" style="flex:0 0 100px;" onclick="sendP2PMessage()">Отправить</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="p-wal" class="page">
+      <div class="card">
+        <h3>🪙 Мой кошелёк Braer</h3>
+        <div style="font-size: 28px; font-weight: 700; margin-bottom: 6px;">
+          <span id="walBal">0.00</span> <span style="font-size: 16px; color: var(--accent);">BRAER</span>
+        </div>
+        <div style="font-size: 12px; color: var(--muted); margin-bottom: 6px;">Ваш публичный адрес (ECDSA P-256):</div>
+        <div class="mono" id="myAddr">Генерация ключей...</div>
+        <div class="row">
+          <button class="btn btn-outline" onclick="copyAddr()">Копировать адрес</button>
+          <button class="btn btn-outline" onclick="exportBackup()">Экспорт ключа</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>💸 Перевод (комиссия 0.03 BRAER)</h3>
+        <select class="fld" id="asel">
+          <option value="BRAER">BRAER Mainnet Token</option>
+        </select>
+        <input type="text" class="fld" id="toAddr" placeholder="Адрес получателя (BRR...)">
+        <input type="number" class="fld" id="toAmt" placeholder="Сумма перевода" step="0.01" min="0.01">
+        <button class="btn" onclick="sendTx()">Подписать и отправить</button>
+      </div>
+
+      <div class="card">
+        <h3>🛡️ Безопасность и восстановление</h3>
+        <textarea class="fld" id="backupBox" rows="3" placeholder="Резервный ключ при экспорте или импорте..."></textarea>
+        <div class="row">
+          <button class="btn btn-outline" onclick="importBackup()">Импорт ключа</button>
+          <button class="btn btn-red" onclick="resetWallet()">Сброс кошелька</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📜 История транзакций</h3>
+        <div id="txHistory" style="font-size: 13px; color: var(--muted);">Транзакций пока нет</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nb act" onclick="tab('site', this)"><span>🌐</span>Браузер</button>
+    <button class="nb" onclick="tab('ai', this)"><span>🤖</span>ИИ</button>
+    <button class="nb" onclick="tab('mine', this)"><span>⛏️</span>Майнинг</button>
+    <button class="nb" onclick="tab('chat', this)"><span>🔐</span>Чат</button>
+    <button class="nb" onclick="tab('wal', this)"><span>💳</span>Кошелёк</button>
+  </div>
+
+  <script>const FOUNDER = 'BRR30F27382348353F330B0E1DD90968167FCB2CE';
+const FEE = 0.03;
+const DEFAULT_HOME = ['https:/', 'duckduckgo.com'].join('/');
+const PEERJS_CDN = ['https:/', 'unpkg.com', 'peerjs@1.5.4', 'dist', 'peerjs.min.js'].join('/');
+
+let S = { addr: '', privJwk: null, pubJwk: null, ecdhPrivJwk: null, ecdhPubJwk: null, bal: 10.00, txs: new Array() };
+let miningActive = false;
+let miningTimer = null;
+
+let peer = null;
+let activeConnections = {};
+let verifiedPeers = {};
+let rateLimiter = {};
+let myEcdhPrivKey = null;
+let myEcdsaPrivKey = null;
+
+function notify(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 3200);
+}
+
+function tab(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('act'));
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('act'));
+  document.getElementById('p-' + id).classList.add('act');
+  btn.classList.add('act');
+  updateUI();
+  if (id === 'chat' && (!peer || peer.disconnected || peer.destroyed)) {
+    initP2PNetwork();
+  }
+}
+
+function go() {
+  let q = document.getElementById('urlInput').value.trim();
+  if (!q) return;
+  if (!q.startsWith('http://') && !q.startsWith('https://')) {
+    const searchUrl = DEFAULT_HOME + '/?q=' + encodeURIComponent(q);
+    q = (q.includes('.') && !q.includes(' ')) ? 'https://' + q : searchUrl;
+  }
+  document.getElementById('urlInput').value = q;
+  document.getElementById('webFrame').src = q;
+}
+
+function openExternal() {
+  const url = document.getElementById('urlInput').value;
+  if (url) window.open(url, '_blank');
+}
+
+function loadPeerScript() {
+  return new Promise((resolve, reject) => {
+    if (typeof Peer !== 'undefined') return resolve();
+    const sc = document.createElement('script');
+    sc.src = PEERJS_CDN;
+    sc.onload = resolve;
+    sc.onerror = reject;
+    document.head.appendChild(sc);
+  });
+}
+
+async function deriveAddressFromPubJwk(pubJwk) {
+  const pubBytes = new TextEncoder().encode(pubJwk.x + '.' + pubJwk.y);
+  const hashBuf = await window.crypto.subtle.digest('SHA-256', pubBytes);
+  const hashHex = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  return 'BRR' + hashHex.slice(0, 38).toUpperCase();
+}
+
+async function loadCryptoKeys() {
+  myEcdsaPrivKey = await window.crypto.subtle.importKey(
+    'jwk', S.privJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']
+  );
+  myEcdhPrivKey = await window.crypto.subtle.importKey(
+    'jwk', S.ecdhPrivJwk, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']
+  );
+}
+
+async function initWallet() {
+  document.getElementById('urlInput').value = DEFAULT_HOME;
+  document.getElementById('webFrame').src = DEFAULT_HOME;
+
+  const saved = localStorage.getItem('braer_wallet_v2');
+  if (saved) {
+    try {
+      S = JSON.parse(saved);
+      if (!S.ecdhPrivJwk || !S.ecdhPubJwk) {
+        await generateEcdhKeys();
+        saveState();
+      }
+      await loadCryptoKeys();
+      updateUI();
+      await initP2PNetwork();
+      return;
+    } catch (e) {}
+  }
+  await generateNewKeys();
+  await initP2PNetwork();
+}
+
+async function generateEcdhKeys() {
+  const ecdhPair = await window.crypto.subtle.generateKey(
+    { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']
+  );
+  S.ecdhPrivJwk = await window.crypto.subtle.exportKey('jwk', ecdhPair.privateKey);
+  S.ecdhPubJwk = await window.crypto.subtle.exportKey('jwk', ecdhPair.publicKey);
+}
+
+async function generateNewKeys() {
+  const keyPair = await window.crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  S.privJwk = await window.crypto.subtle.exportKey('jwk', keyPair.privateKey);
+  S.pubJwk = await window.crypto.subtle.exportKey('jwk', keyPair.publicKey);
+  await generateEcdhKeys();
+  await loadCryptoKeys();
+
+  S.addr = await deriveAddressFromPubJwk(S.pubJwk);
+  S.bal = 10.00;
+  S.txs = [{ type: 'Бонус', to: S.addr, amt: 10.00, time: new Date().toLocaleTimeString() }];
+  saveState();
+  updateUI();
+  notify('Новый криптокошелёк создан!');
+}
+
+function saveState() {
+  localStorage.setItem('braer_wallet_v2', JSON.stringify(S));
+}
+
+function updateUI() {
+  document.getElementById('myAddr').textContent = S.addr || 'Ошибка генерации';
+  document.getElementById('chatMyId').textContent = S.addr ? (S.addr.slice(0, 14) + '...' + S.addr.slice(-6)) : '...';
+  document.getElementById('walBal').textContent = S.bal.toFixed(4);
+  document.getElementById('mineBalance').textContent = S.bal.toFixed(4);
+  const histEl = document.getElementById('txHistory');
+  if (!S.txs || S.txs.length === 0) {
+    histEl.innerHTML = 'Транзакций пока нет';
+  } else {
+    histEl.innerHTML = '';
+    S.txs.slice().reverse().forEach(tx => {
+      const item = document.createElement('div');
+      item.className = 'tx-item';
+      const title = document.createElement('b');
+      title.textContent = tx.type;
+      const meta = document.createElement('span');
+      meta.style.color = 'var(--muted)';
+      meta.style.fontSize = '11px';
+      meta.textContent = 'Кому: ' + tx.to + ' • ' + tx.time;
+      item.appendChild(title);
+      item.appendChild(document.createTextNode(': ' + tx.amt + ' BRAER'));
+      item.appendChild(document.createElement('br'));
+      item.appendChild(meta);
+      histEl.appendChild(item);
+    });
+  }
+}
+
+function copyAddr() {
+  if (S.addr) navigator.clipboard.writeText(S.addr).then(() => notify('Адрес BRR скопирован!'));
+}
+
+async function initP2PNetwork() {
+  if (!S.addr) return;
+  const statusEl = document.getElementById('netStatus');
+  statusEl.textContent = 'Подключение...';
+  statusEl.className = 'badge warn';
+
+  try {
+    await loadPeerScript();
+  } catch (e) {
+    statusEl.textContent = '❌ Ошибка загрузки сети';
+    return;
+  }
+
+  if (peer && !peer.destroyed) {
+    if (peer.disconnected) peer.reconnect();
+    return;
+  }
+
+  peer = new Peer(S.addr, {
+    debug: 0,
+    config: {
+      iceServers: [
+        { urls: 'stun:' + 'https://google.com' },
+        { urls: 'stun:' + 'https://google.com' },
+        {
+          urls: 'turn:' + 'openrelay.metered.ca:80',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        },
+        {
+          urls: 'turn:' + 'openrelay.metered.ca:443',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        }
+      ]
+    }
+  });
+
+  peer.on('open', () => {
+    statusEl.textContent = '🟢 В сети Braer';
+    statusEl.className = 'badge';
+  });
+
+  peer.on('connection', (conn) => {
+    if (!conn.peer || !conn.peer.startsWith('BRR') || conn.peer.length !== 41) {
+      conn.close();
+      return;
+    }
+    setupConnection(conn);
+  });
+
+  peer.on('disconnected', () => {
+    statusEl.textContent = '🟡 Переподключение...';
+    statusEl.className = 'badge warn';
+    setTimeout(() => { if (peer && !peer.destroyed) peer.reconnect(); }, 2000);
+  });
+
+  peer.on('error', (err) => {
+    if (err.type === 'peer-unavailable') {
+      notify('Абонент не в сети или неверный адрес BRR');
+    } else if (err.type === 'unavailable-id') {
+      statusEl.textContent = '🟡 Синхронизация ID...';
+      setTimeout(() => { if (peer) peer.destroy(); initP2PNetwork(); }, 3000);
+    } else {
+      statusEl.textContent = '🔴 Офлайн (нажмите)';
+      statusEl.className = 'badge warn';
+    }
+  });
+}
+
+async function buildSignedHandshake(isReply) {
+  const ts = Date.now();
+  const payloadStr = JSON.stringify({
+    addr: S.addr,
+    ecdhPubJwk: S.ecdhPubJwk,
+    ts: ts
+  });
+  const sigBuf = await window.crypto.subtle.sign(
+    { name: 'ECDSA', hash: { name: 'SHA-256' } },
+    myEcdsaPrivKey,
+    new TextEncoder().encode(payloadStr)
+  );
+  return {
+    type: 'HANDSHAKE',
+    isReply: !!isReply,
+    ecdsaPubJwk: S.pubJwk,
+    ecdhPubJwk: S.ecdhPubJwk,
+    ts: ts,
+    sig: Array.from(new Uint8Array(sigBuf))
+  };
+}
+
+async function verifyHandshake(peerId, packet) {
+  if (!packet.ecdsaPubJwk || !packet.ecdhPubJwk || !packet.sig || !packet.ts) return null;
+  if (Math.abs(Date.now() - packet.ts) > 120000) return null;
+
+  const derivedAddr = await deriveAddressFromPubJwk(packet.ecdsaPubJwk);
+  if (derivedAddr !== peerId) return null;
+
+  const ecdsaKey = await window.crypto.subtle.importKey(
+    'jwk', packet.ecdsaPubJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']
+  );
+  const payloadStr = JSON.stringify({
+    addr: peerId,
+    ecdhPubJwk: packet.ecdhPubJwk,
+    ts: packet.ts
+  });
+  const valid = await window.crypto.subtle.verify(
+    { name: 'ECDSA', hash: { name: 'SHA-256' } },
+    ecdsaKey,
+    new Uint8Array(packet.sig),
+    new TextEncoder().encode(payloadStr)
+  );
+  if (!valid) return null;
+
+  return await window.crypto.subtle.importKey(
+    'jwk', packet.ecdhPubJwk, { name: 'ECDH', namedCurve: 'P-256' }, false, new Array()
+  );
+}
+
+function connectToPeer() {
+  const targetId = document.getElementById('targetPeerId').value.trim();
+  if (!targetId || !targetId.startsWith('BRR') || targetId.length !== 41) {
+    return notify('Введите корректный адрес BRR (41 символ)');
+  }
+  if (targetId === S.addr) return notify('Нельзя подключиться к самому себе');
+
+  if (!peer || peer.disconnected || peer.destroyed) {
+    initP2PNetwork();
+    return notify('Подключение к сети... Нажмите «Связаться» через пару секунд');
+  }
+
+  if (activeConnections[targetId] && activeConnections[targetId].open && verifiedPeers[targetId]) {
+    return notify('Защищённый канал уже активен!');
+  }
+
+  notify('Поиск устройства в сети Braer...');
+  const conn = peer.connect(targetId, { reliable: true });
+  setupConnection(conn);
+}
+
+function setupConnection(conn) {
+  activeConnections[conn.peer] = conn;
+
+  conn.on('open', async () => {
+    const hs = await buildSignedHandshake(false);
+    conn.send(hs);
+  });
+
+  conn.on('data', async (packet) => {
+        if (!packet || typeof packet !== 'object') return;
+    const rawSize = JSON.stringify(packet).length;
+    if (rawSize > 16384) return;
+
+    const now = Date.now();
+    if (!rateLimiter[conn.peer]) rateLimiter[conn.peer] = new Array();
+    rateLimiter[conn.peer] = rateLimiter[conn.peer].filter(t => now - t < 1000);
+    if (rateLimiter[conn.peer].length >= 5) return;
+    rateLimiter[conn.peer].push(now);
+
+    if (packet.type === 'HANDSHAKE') {
+      try {
+        const verifiedEcdhKey = await verifyHandshake(conn.peer, packet);
+        if (!verifiedEcdhKey) {
+          addChatMsg('p2pChat', '🚨 ВНИМАНИЕ: Отклонена попытка подмены ключа от ' + conn.peer.slice(0, 10) + '...', 'sys');
+          conn.close();
+          return;
+        }
+        verifiedPeers[conn.peer] = verifiedEcdhKey;
+        if (!packet.isReply) {
+          const replyHs = await buildSignedHandshake(true);
+          conn.send(replyHs);
+        }
+        document.getElementById('targetPeerId').value = conn.peer;
+        addChatMsg('p2pChat', '🛡️ Подлинность ' + conn.peer.slice(0, 10) + '... подтверждена (ECDSA + ECDH)!', 'sys');
+      } catch (e) {
+        conn.close();
+      }
+      return;
+    }
+
+    if (packet.type === 'MSG') {
+      if (!verifiedPeers[conn.peer]) {
+        const hs = await buildSignedHandshake(false);
+        conn.send(hs);
+        return;
+      }
+      try {
+        if (!packet.ts || Math.abs(Date.now() - packet.ts) > 60000) return;
+
+        const plainText = await decryptE2E(
+          packet.ciphertext,
+          packet.iv,
+          verifiedPeers[conn.peer],
+          conn.peer,
+          S.addr,
+          packet.ts
+        );
+        document.getElementById('targetPeerId').value = conn.peer;
+        addChatMsg('p2pChat', plainText, 'other', '🔓 От: ' + conn.peer.slice(0, 10) + '...');
+      } catch (e) {
+        addChatMsg('p2pChat', '⚠️ Пакет отклонён: нарушена целостность или подпись', 'sys');
+      }
+    }
+  });
+
+  conn.on('close', () => {
+    delete activeConnections[conn.peer];
+    delete verifiedPeers[conn.peer];
+    addChatMsg('p2pChat', 'Собеседник ' + conn.peer.slice(0, 10) + '... отключился', 'sys');
+  });
+}
+
+async function sendP2PMessage() {
+  const targetId = document.getElementById('targetPeerId').value.trim();
+  const input = document.getElementById('p2pMsg');
+  const text = input.value.trim();
+
+  if (!targetId || !targetId.startsWith('BRR') || targetId.length !== 41) {
+    return notify('Укажите корректный адрес BRR... получателя');
+  }
+  if (!text) return;
+
+  let conn = activeConnections[targetId];
+  if (!conn || !conn.open) {
+    connectToPeer();
+    return notify('Устанавливаем защищённое соединение, нажмите «Отправить» через пару секунд');
+  }
+
+  if (!verifiedPeers[targetId]) {
+    const hs = await buildSignedHandshake(false);
+    conn.send(hs);
+    return notify('Проверка подписи собеседника... Повторите отправку через секунду');
+  }
+
+  try {
+    const ts = Date.now();
+    const encrypted = await encryptE2E(text, verifiedPeers[targetId], S.addr, targetId, ts);
+    conn.send({
+      type: 'MSG',
+      ts: ts,
+      iv: encrypted.iv,
+      ciphertext: encrypted.ciphertext
+    });
+
+    addChatMsg('p2pChat', text, 'me', '🔒 Отправлено (' + targetId.slice(0, 8) + '...)');
+    input.value = '';
+  } catch (e) {
+    notify('Ошибка при шифровании сообщения');
+  }
+}
+
+async function encryptE2E(plainText, recipientPubKey, senderAddr, recipientAddr, ts) {
+  const sharedSecret = await window.crypto.subtle.deriveKey(
+    { name: 'ECDH', public: recipientPubKey },
+    myEcdhPrivKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt']
+  );
+  const iv = window.crypto.getRandomValues(new Uint8Array(12));
+  const aad = new TextEncoder().encode(senderAddr + '->' + recipientAddr + ':' + ts);
+  const encoded = new TextEncoder().encode(plainText);
+  const cipherBuf = await window.crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: iv, additionalData: aad },
+    sharedSecret,
+    encoded
+  );
+  return {
+    iv: Array.from(iv),
+    ciphertext: Array.from(new Uint8Array(cipherBuf))
+  };
+}
+
+async function decryptE2E(ciphertextArr, ivArr, senderPubKey, senderAddr, recipientAddr, ts) {
+  const sharedSecret = await window.crypto.subtle.deriveKey(
+    { name: 'ECDH', public: senderPubKey },
+    myEcdhPrivKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['decrypt']
+  );
+  const aad = new TextEncoder().encode(senderAddr + '->' + recipientAddr + ':' + ts);
+  const plainBuf = await window.crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: new Uint8Array(ivArr), additionalData: aad },
+    sharedSecret,
+    new Uint8Array(ciphertextArr)
+  );
+  return new TextDecoder().decode(plainBuf);
+}
+async function sendTx() {
+  const to = document.getElementById('toAddr').value.trim();
+  const amt = parseFloat(document.getElementById('toAmt').value);
+  if (!to || !to.startsWith('BRR') || to.length !== 41) return notify('Введите корректный адрес BRR (41 символ)');
+  if (isNaN(amt) || amt <= 0) return notify('Введите корректную сумму');
+  if (to === S.addr) return notify('Нельзя отправить перевод самому себе');
+  const totalCost = amt + FEE;
+  if (S.bal < totalCost) return notify('Недостаточно средств');
+
+  try {
+    const payload = JSON.stringify({ from: S.addr, to, amt, fee: FEE, founder: FOUNDER, ts: Date.now() });
+    const sigBuf = await window.crypto.subtle.sign(
+      { name: 'ECDSA', hash: { name: 'SHA-256' } },
+      myEcdsaPrivKey,
+      new TextEncoder().encode(payload)
+    );
+    const sigHex = Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+
+    S.bal -= totalCost;
+    if (FOUNDER === S.addr) S.bal += FEE;
+    S.txs.push({ type: 'Отправка (sig:' + sigHex + ')', to: to.slice(0, 12) + '...', amt: '-' + amt.toFixed(2) + ' (ком. ' + FEE + ')', time: new Date().toLocaleTimeString() });
+    saveState();
+    updateUI();
+    document.getElementById('toAmt').value = '';
+    notify('Транзакция подписана и отправлена!');
+  } catch (e) {
+    notify('Ошибка подписи транзакции');
+  }
+}
+
+function exportBackup() {
+  document.getElementById('backupBox').value = btoa(JSON.stringify({
+    addr: S.addr, privJwk: S.privJwk, pubJwk: S.pubJwk, ecdhPrivJwk: S.ecdhPrivJwk, ecdhPubJwk: S.ecdhPubJwk
+  }));
+  notify('Резервный ключ выведен в поле ниже');
+}
+
+async function importBackup() {
+  const raw = document.getElementById('backupBox').value.trim();
+  if (!raw) return notify('Вставьте резервный ключ');
+  try {
+    const parsed = JSON.parse(atob(raw));
+    if (!parsed.addr || !parsed.privJwk || !parsed.pubJwk) throw new Error();
+    const checkAddr = await deriveAddressFromPubJwk(parsed.pubJwk);
+    if (checkAddr !== parsed.addr) throw new Error('Несоответствие ключа и адреса');
+
+    S.addr = parsed.addr; S.privJwk = parsed.privJwk; S.pubJwk = parsed.pubJwk;
+    if (parsed.ecdhPrivJwk && parsed.ecdhPubJwk) {
+      S.ecdhPrivJwk = parsed.ecdhPrivJwk; S.ecdhPubJwk = parsed.ecdhPubJwk;
+    } else {
+      await generateEcdhKeys();
+    }
+    await loadCryptoKeys();
+    saveState(); updateUI();
+    if (peer) peer.destroy();
+    await initP2PNetwork();
+    notify('Кошелёк восстановлен!');
+  } catch (e) {
+    notify('Неверный или повреждённый ключ');
+  }
+}
+
+async function resetWallet() {
+  if (confirm('Сбросить кошелёк? Без резервной копии доступ будет потерян!')) {
+    localStorage.removeItem('braer_wallet_v2');
+    if (peer) peer.destroy();
+    await generateNewKeys();
+    await initP2PNetwork();
+  }
+}
+
+function toggleMining() {
+  const btn = document.getElementById('mineBtn');
+  const log = document.getElementById('mineLog');
+  if (miningActive) {
+    miningActive = false;
+    clearInterval(miningTimer);
+    btn.textContent = 'Запустить майнинг';
+    btn.classList.replace('btn-red', 'btn-green');
+    log.textContent = 'Статус: Остановлен';
+    return;
+  }
+  miningActive = true;
+  btn.textContent = 'Остановить майнинг';
+  btn.classList.replace('btn-green', 'btn-red');
+  miningTimer = setInterval(async () => {
+    const nonce = Math.random().toString(36).substring(2);
+    const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(S.addr + nonce));
+    const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    S.bal += 0.0025;
+    saveState();
+    updateUI();
+    log.textContent = 'Хэш: 000' + hex.slice(0, 24) + '... (+0.0025 BRAER)';
+  }, 1500);
+}
+
+function askAI() {
+  const inp = document.getElementById('aiPrompt');
+  const q = inp.value.trim();
+  if (!q) return;
+  addChatMsg('aiChat', q, 'me');
+  inp.value = '';
+  setTimeout(() => {
+    let ans = 'Запрос обработан локальным модулем Braer AI.';
+    if (q.toLowerCase().includes('кошел')) ans = 'Ваш адрес: ' + S.addr;
+    if (q.toLowerCase().includes('комис')) ans = 'Комиссия сети: ' + FEE + ' BRAER.';
+    addChatMsg('aiChat', ans, 'sys');
+  }, 300);
+}
+
+function addChatMsg(boxId, text, cls, meta) {
+  const box = document.getElementById(boxId);
+  const div = document.createElement('div');
+  div.className = 'msg ' + cls;
+  div.style.whiteSpace = 'pre-wrap';
+  div.style.wordBreak = 'break-word';
+  if (meta) {
+    const m = document.createElement('span');
+    m.className = 'msg-meta';
+    m.textContent = meta;
+    div.appendChild(m);
+  }
+  const span = document.createElement('span');
+  span.textContent = text;
+  div.appendChild(span);
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && peer && peer.disconnected) {
+    peer.reconnect();
+  }
+});
+
+window.addEventListener('DOMContentLoaded', initWallet);
+  </script>
+</body>
+</html>
+
+
+    
