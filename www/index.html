@@ -239,7 +239,8 @@ function goUrl() {
   }
 
   if (isSearch) {
-    window.open(u, '_blank');
+        window.location.href = u;
+
     return;
   }
 
@@ -320,7 +321,11 @@ function resetWallet() {
 }
 
 // Привязка кнопок по клику на случай отличия имён onclick
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', () => {document.addEventListener('DOMContentLoaded', () => {
+  const goBtn = document.querySelector('.topbar .icon-btn');
+  if (goBtn) goBtn.onclick = goUrl;
+  
+
   const aiBtn = document.querySelector('#p-ai button');
   if (aiBtn) aiBtn.onclick = askAI;
   const mineBtn = document.querySelector('#p-mine button');
