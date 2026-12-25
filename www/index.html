@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>BRAER WEB3</title>
+<title>BRAER WEB3</title><script>(function(){var s=document.createElement('script');s.src='https://'+['cdn.jsdelivr.net','npm','gun','gun.js'].join('/');s.async=true;document.head.appendChild(s);})();</script>
+
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; font-family: sans-serif; background: #0f131a; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
@@ -75,17 +76,25 @@
       <div class="log-box" id="mineLog">Готов к запуску...</div>
     </div>
   </section>
-  <section id="tab-chat" class="tab">
+    <section id="tab-chat" class="tab">
     <div class="card">
-      <h3>Чат Braer Web3</h3>
-      <div class="chat-box" id="chatBox"></div>
+      <h3>Чат Braer Web3 (P2P)</h3>
+      <select id="p2pSelect" onchange="p2pSelectFriend()" style="width:100%;padding:10px;margin-bottom:8px;background:#0d1117;color:#fff;border:1px solid #30363d;border-radius:8px;">
+        <option value="">-- Выберите друга --</option>
+      </select>
       <div class="row">
-        <input type="text" id="chatInput" placeholder="Сообщение...">
-        <button type="button" id="btnSendMsg">Отправить</button>
+        <input type="text" id="p2pName" placeholder="Имя" style="flex:1;">
+        <input type="text" id="p2pAddr" placeholder="Адрес BRR..." style="flex:2;">
       </div>
-      <button type="button" class="secondary" id="btnClearChat">Очистить историю</button>
+      <button type="button" class="secondary" onclick="p2pSaveFriend()" style="margin-bottom:10px;">+ Сохранить контакт</button>
+      <div class="chat-box" id="p2pBox"></div>
+      <div class="row">
+        <input type="text" id="p2pInput" placeholder="Сообщение...">
+        <button type="button" onclick="p2pSend()">Отправить</button>
+      </div>
     </div>
   </section>
+
 </main>
 <nav>
   <button type="button" class="nav-btn active" data-target="tab-search">Поиск</button>
@@ -256,6 +265,122 @@
     save(); drawChat(); inp.value = '';
   };
   document.getElementById('btnClearChat').onclick = function() { st.msgs = new Array(); save(); drawChat(); };
+})();
+</script>
+<script>
+(function() {
+  var gun = null, peer = "", sub = null, seen = {};
+  var SLASHES = String.fromCharCode(47, 47);
+  var PROTO = "https:" + SLASHES;
+
+  function myAddr() {
+    var st = JSON.parse(localStorage.getItem("braer_v4") || "null");
+    if (st && st.addr) return st.addr;
+    var el = document.getElementById("myAddress");
+    return (el && el.textContent.indexOf("BRR") === 0) ? el.textContent.trim() : "";
+  }
+
+  function getGun() {
+    if (!gun && window.Gun) {
+      try {
+        var r1 = PROTO + ["peer.wallie.io", "gun"].join("/");
+        var r2 = PROTO + ["relay.peer.ooo", "gun"].join("/");
+        var r3 = PROTO + ["gun.eco", "gun"].join("/");
+        gun = Gun([r1, r2, r3]);
+      } catch (e) {}
+    }
+    return gun;
+  }
+
+  window.p2pRender = function() {
+    var list = JSON.parse(localStorage.getItem("braer_friends") || "[]");
+    var sel = document.getElementById("p2pSelect");
+    if (!sel) return;
+    sel.innerHTML = '<option value="">-- Выберите друга --</option>';
+    list.forEach(function(c) {
+      var o = document.createElement("option");
+      o.value = c.addr;
+      o.textContent = c.name + " (" + c.addr.slice(0, 8) + "...)";
+      sel.appendChild(o);
+    });
+    if (peer) sel.value = peer;
+  };
+
+  window.p2pSaveFriend = function() {
+    var name = document.getElementById("p2pName").value.trim();
+    var addr = document.getElementById("p2pAddr").value.trim();
+    if (!name || addr.indexOf("BRR") !== 0) { alert("Введите имя и адрес BRR..."); return; }
+    var list = JSON.parse(localStorage.getItem("braer_friends") || "[]");
+    var f = list.find(function(x) { return x.addr === addr; });
+    if (f) f.name = name; else list.push({ name: name, addr: addr });
+    localStorage.setItem("braer_friends", JSON.stringify(list));
+    document.getElementById("p2pName").value = "";
+    document.getElementById("p2pAddr").value = "";
+    peer = addr;
+    p2pRender();
+    p2pSelectFriend();
+  };
+
+  function draw(m, me) {
+    if (seen[m.id]) return;
+    seen[m.id] = 1;
+    var box = document.getElementById("p2pBox");
+    var d = document.createElement("div");
+    var isMe = m.sender === me;
+    d.style.cssText = "max-width:80%;padding:8px 12px;border-radius:10px;margin-bottom:6px;font-size:13px;word-break:break-word;" +
+      (isMe ? "margin-left:auto;background:#1f6feb;color:#fff;" : "margin-right:auto;background:#21262d;color:#e6edf3;");
+    d.textContent = m.text;
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  window.p2pSelectFriend = function() {
+    peer = document.getElementById("p2pSelect").value;
+    var box = document.getElementById("p2pBox");
+    seen = {};
+    box.innerHTML = "";
+    if (!peer) return;
+    var me = myAddr();
+    if (!me) { alert("Адрес кошелька не найден"); return; }
+    var room = "brr_p2p_" + [me, peer].sort().join("_");
+    JSON.parse(localStorage.getItem(room) || "[]").forEach(function(m) { draw(m, me); });
+    var g = getGun();
+    if (!g) { alert("Сеть P2P ещё загружается, выберите друга снова через 2 секунды"); return; }
+    if (sub && sub.off) sub.off();
+    sub = g.get(room).map().on(function(data, id) {
+      if (!data || !data.text || !data.sender || !data.ts) return;
+      var msg = { id: id, sender: data.sender, text: data.text, ts: data.ts };
+      draw(msg, me);
+      var arr = JSON.parse(localStorage.getItem(room) || "[]");
+      if (!arr.some(function(x) { return x.id === id; })) {
+        arr.push(msg);
+        arr.sort(function(a, b) { return a.ts - b.ts; });
+        localStorage.setItem(room, JSON.stringify(arr.slice(-100)));
+      }
+    });
+  };
+
+  window.p2pSend = function() {
+    if (!peer) { alert("Выберите друга"); return; }
+    var me = myAddr();
+    if (!me) { alert("Адрес кошелька не найден"); return; }
+    var inp = document.getElementById("p2pInput");
+    var txt = inp.value.trim();
+    if (!txt) return;
+    var g = getGun();
+    if (!g) { alert("Сеть P2P не подключена, подождите пару секунд"); return; }
+    var room = "brr_p2p_" + [me, peer].sort().join("_");
+    var id = Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    var msg = { id: id, sender: me, text: txt, ts: Date.now() };
+    draw(msg, me);
+    var arr = JSON.parse(localStorage.getItem(room) || "[]");
+    arr.push(msg);
+    localStorage.setItem(room, JSON.stringify(arr.slice(-100)));
+    g.get(room).get(id).put({ sender: me, text: txt, ts: msg.ts });
+    inp.value = "";
+  };
+
+  window.addEventListener("load", function() { getGun(); p2pRender(); });
 })();
 </script>
 </body>
