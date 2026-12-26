@@ -193,20 +193,21 @@
     return gun;
   }
 
-  function wakeAndBoot() {
-    fetch(PROTO + RELAY_HOST + "/")
-      .then(function() {
-        var timer = setInterval(function() {
-          if (typeof Gun === "function") {
-            getGun();
-            clearInterval(timer);
-          }
-        }, 300);
-      })
-      .catch(function() {
-        setStatus("● Нет доступа к интернету", "#ff7b72");
-      });
+    function wakeAndBoot() {
+    fetch(PROTO + RELAY_HOST + "/", { mode: "no-cors" }).catch(function() {});
+    var tries = 0;
+    var timer = setInterval(function() {
+      tries++;
+      if (typeof Gun === "function") {
+        getGun();
+        clearInterval(timer);
+      } else if (tries > 40) {
+        setStatus("● Библиотека P2P не загрузилась", "#ff7b72");
+        clearInterval(timer);
+      }
+    }, 300);
   }
+
 
   function startTxListener() {
     if (txListening || !gun) return;
