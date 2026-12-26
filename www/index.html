@@ -3,8 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>BRAER WEB3</title><script>(function(){var s=document.createElement('script');s.src='https://'+['cdn.jsdelivr.net','npm','gun','gun.js'].join('/');s.async=true;document.head.appendChild(s);})();</script>
-
+<title>BRAER WEB3</title>
+<script>
+(function(){
+  var s = document.createElement('script');
+  s.src = 'https:' + String.fromCharCode(47, 47) + ['cdn.jsdelivr.net', 'npm', 'gun', 'gun.js'].join('/');
+  s.async = true;
+  document.head.appendChild(s);
+})();
+</script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; font-family: sans-serif; background: #0f131a; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
@@ -17,15 +24,14 @@
   .card { background: #161b24; border: 1px solid #262f3d; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
   h3 { margin: 0 0 12px 0; font-size: 16px; color: #c9d1d9; }
   .row { display: flex; gap: 8px; margin-bottom: 10px; }
-  input { width: 100%; background: #0d1117; border: 1px solid #30363d; color: #fff; padding: 12px; border-radius: 10px; font-size: 14px; outline: none; }
-  button { background: #2388e6; color: #fff; border: none; padding: 12px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; }
+  input, select { width: 100%; background: #0d1117; border: 1px solid #30363d; color: #fff; padding: 12px; border-radius: 10px; font-size: 14px; outline: none; }
+  button { background: #2388e6; color: #fff; border: none; padding: 12px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; }
+  button:disabled { opacity: 0.5; }
   button.secondary { background: #262f3d; width: 100%; }
   button.danger { background: #da3633; }
   .addr-box { background: #0d1117; padding: 10px; border-radius: 8px; font-family: monospace; font-size: 12px; word-break: break-all; border: 1px solid #262f3d; margin-bottom: 10px; color: #79c0ff; }
   .log-box { background: #0d1117; border: 1px solid #262f3d; border-radius: 8px; padding: 10px; height: 150px; overflow-y: auto; font-size: 12px; font-family: monospace; color: #8b949e; }
   .chat-box { background: #0d1117; border: 1px solid #262f3d; border-radius: 10px; padding: 12px; height: 220px; overflow-y: auto; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .msg { background: #1f2937; padding: 8px 12px; border-radius: 10px; font-size: 14px; }
-  .msg small { display: block; color: #60a5fa; font-size: 11px; margin-bottom: 2px; }
   nav { position: fixed; bottom: 0; left: 0; right: 0; background: #161b24; border-top: 1px solid #262f3d; display: flex; justify-content: space-around; padding: 10px 0 calc(16px + env(safe-area-inset-bottom)) 0; z-index: 9999; }
   .nav-btn { background: none; border: none; color: #8b949e; font-size: 13px; font-weight: 600; padding: 8px 12px; flex: 1; }
   .nav-btn.active { color: #2f9cf4; }
@@ -48,6 +54,7 @@
     </div>
     <div id="searchResults"></div>
   </section>
+
   <section id="tab-wallet" class="tab">
     <div class="card">
       <h3>Ваш кошелёк BRAER</h3>
@@ -65,6 +72,7 @@
       <div id="txStatus" style="margin-top:10px; font-size:13px;"></div>
     </div>
   </section>
+
   <section id="tab-mining" class="tab">
     <div class="card">
       <h3>PoW Майнинг SHA-256</h3>
@@ -76,30 +84,30 @@
       <div class="log-box" id="mineLog">Готов к запуску...</div>
     </div>
   </section>
-    <section id="tab-chat" class="tab">
+
+  <section id="tab-chat" class="tab">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-  <h3 style="margin:0;">Чат Braer Web3 (P2P)</h3>
-  <span id="p2pStatus" style="font-size:11px;color:#8b949e;">● Подключение...</span>
+        <h3 style="margin:0;">Чат Braer Web3 (P2P)</h3>
+        <span id="p2pStatus" style="font-size:11px;color:#8b949e;">● Подключение...</span>
       </div>
-     
-      <select id="p2pSelect" onchange="p2pSelectFriend()" style="width:100%;padding:10px;margin-bottom:8px;background:#0d1117;color:#fff;border:1px solid #30363d;border-radius:8px;">
+      <select id="p2pSelect" style="margin-bottom:8px;">
         <option value="">-- Выберите друга --</option>
       </select>
       <div class="row">
         <input type="text" id="p2pName" placeholder="Имя" style="flex:1;">
         <input type="text" id="p2pAddr" placeholder="Адрес BRR..." style="flex:2;">
       </div>
-      <button type="button" class="secondary" onclick="p2pSaveFriend()" style="margin-bottom:10px;">+ Сохранить контакт</button>
+      <button type="button" class="secondary" id="btnSaveFriend" style="margin-bottom:10px;">+ Сохранить контакт</button>
       <div class="chat-box" id="p2pBox"></div>
       <div class="row">
         <input type="text" id="p2pInput" placeholder="Сообщение...">
-        <button type="button" onclick="p2pSend()">Отправить</button>
+        <button type="button" id="btnP2PSend">Отправить</button>
       </div>
     </div>
   </section>
-
 </main>
+
 <nav>
   <button type="button" class="nav-btn active" data-target="tab-search">Поиск</button>
   <button type="button" class="nav-btn" data-target="tab-wallet">Кошелёк</button>
@@ -132,7 +140,12 @@
   }
 
   var st = JSON.parse(localStorage.getItem('braer_v4') || 'null');
-  if (!st || !st.addr) { st = { addr: 'BRR' + hex(20).toUpperCase(), key: hex(32), bal: 0, msgs: new Array() }; }
+  if (!st || !st.addr) {
+    st = { addr: 'BRR' + hex(20).toUpperCase(), key: hex(32), bal: 0 };
+  }
+  st.addr = st.addr.trim().toUpperCase();
+  if (typeof st.bal !== 'number' || isNaN(st.bal)) { st.bal = 0; }
+
   function save() {
     localStorage.setItem('braer_v4', JSON.stringify(st));
     document.getElementById('topBalance').textContent = Number(st.bal).toFixed(2) + ' BRAER';
@@ -142,21 +155,107 @@
 
   document.getElementById('btnCopyAddr').onclick = function() {
     if (navigator.clipboard) { navigator.clipboard.writeText(st.addr); }
-    alert('Адрес: ' + st.addr);
+    alert('Адрес скопирован:\n' + st.addr);
   };
-  document.getElementById('btnExportKey').onclick = function() { alert('Ключ:\n' + st.key); };
+  document.getElementById('btnExportKey').onclick = function() {
+    alert('Резервный ключ:\n' + st.key);
+  };
+
+  var gun = null, peer = "", sub = null, seen = {}, txListening = false;
+
+  function getGun() {
+    var statusEl = document.getElementById("p2pStatus");
+    if (!gun && typeof Gun === "function") {
+      try {
+        var peerList = new Array(
+          PROTO + ["peer.wallie.io", "gun"].join("/"),
+          PROTO + ["gun.eco", "gun"].join("/"),
+          PROTO + ["relay.peer.ooo", "gun"].join("/")
+        );
+        gun = Gun({ peers: peerList, localStorage: false });
+        gun.on("hi", function() {
+          if (statusEl) { statusEl.textContent = "● В сети (P2P)"; statusEl.style.color = "#7ee787"; }
+        });
+        gun.on("bye", function() {
+          if (statusEl) { statusEl.textContent = "● Переподключение..."; statusEl.style.color = "#d29922"; }
+        });
+        startTxListener();
+      } catch (e) {
+        if (statusEl) { statusEl.textContent = "● Ошибка сети"; statusEl.style.color = "#ff7b72"; }
+      }
+    }
+    return gun;
+  }
+
+  function startTxListener() {
+    if (txListening || !gun) return;
+    txListening = true;
+    var me = st.addr;
+    var processed = JSON.parse(localStorage.getItem("braer_tx_done") || "{}");
+
+    gun.get("brr_ledger_v1").get(me).map().on(function(tx, txId) {
+      if (!tx || !tx.amount || !tx.from || processed[txId]) return;
+      var val = parseFloat(tx.amount);
+      if (isNaN(val) || val <= 0) return;
+
+      processed[txId] = 1;
+      localStorage.setItem("braer_tx_done", JSON.stringify(processed));
+
+      st.bal = Number((st.bal + val).toFixed(4));
+      save();
+
+      var out = document.getElementById("txStatus");
+      if (out) {
+        out.style.color = "#7ee787";
+        out.textContent = "Получено +" + val.toFixed(2) + " BRAER от " + String(tx.from).slice(0, 10) + "...";
+      }
+    });
+  }
 
   document.getElementById('btnSend').onclick = function() {
-    var to = document.getElementById('sendTo').value.trim();
+    var to = document.getElementById('sendTo').value.trim().toUpperCase();
     var amt = parseFloat(document.getElementById('sendAmount').value);
     var out = document.getElementById('txStatus');
-    if (to.indexOf('BRR') !== 0 || to.length < 10) { out.style.color = '#ff7b72'; out.textContent = 'Неверный адрес BRR'; return; }
-    if (isNaN(amt) || amt <= 0) { out.style.color = '#ff7b72'; out.textContent = 'Введите сумму > 0'; return; }
-    if (st.bal < amt + 0.03) { out.style.color = '#ff7b72'; out.textContent = 'Мало средств (нужно ' + (amt + 0.03).toFixed(2) + ')'; return; }
+
+    if (to.indexOf('BRR') !== 0 || to.length < 15) {
+      out.style.color = '#ff7b72'; out.textContent = 'Неверный адрес получателя BRR'; return;
+    }
+    if (to === st.addr) {
+      out.style.color = '#ff7b72'; out.textContent = 'Нельзя отправить монеты самому себе'; return;
+    }
+    if (isNaN(amt) || amt <= 0) {
+      out.style.color = '#ff7b72'; out.textContent = 'Введите сумму больше 0'; return;
+    }
+    if (st.bal < amt + 0.03) {
+      out.style.color = '#ff7b72'; out.textContent = 'Недостаточно средств (нужно ' + (amt + 0.03).toFixed(2) + ' BRAER)'; return;
+    }
+
+    var g = getGun();
+    if (!g) {
+      out.style.color = '#ff7b72'; out.textContent = 'Сеть P2P ещё подключается, подождите 2 секунды'; return;
+    }
+
     st.bal = Number((st.bal - amt - 0.03).toFixed(4));
     save();
+
+    var txId = Date.now() + "_" + hex(4);
+    g.get("brr_ledger_v1").get(to).get(txId).put({
+      from: st.addr,
+      amount: amt,
+      ts: Date.now()
+    });
+
+    if (st.addr !== FOUNDER) {
+      g.get("brr_ledger_v1").get(FOUNDER).get(txId + "_fee").put({
+        from: st.addr,
+        amount: 0.03,
+        ts: Date.now()
+      });
+    }
+
+    document.getElementById('sendAmount').value = '';
     out.style.color = '#7ee787';
-    out.textContent = 'Отправлено ' + amt.toFixed(2) + ' BRAER. Комиссия 0.03 ушла на ' + FOUNDER.slice(0, 10) + '...';
+    out.textContent = 'Отправлено ' + amt.toFixed(2) + ' BRAER на ' + to.slice(0, 10) + '... (комиссия 0.03 ушла основателю)';
   };
 
   document.getElementById('btnExtBrowser').onclick = function() {
@@ -167,7 +266,7 @@
         u = PROTO + q;
       } else {
         var gHost = ['www', 'google', 'com'].join('.');
-        var s = new URL(PROTO + gHost + String.fromCharCode(47) + 'search');
+        var s = new URL(PROTO + gHost + '/search');
         s.searchParams.set('q', q);
         u = s.toString();
       }
@@ -178,33 +277,36 @@
   document.getElementById('btnSearch').onclick = function() {
     var q = document.getElementById('searchInput').value.trim();
     var box = document.getElementById('searchResults');
-    if (!q) { return; }
+    if (!q) return;
     box.textContent = 'Поиск...';
     var wHost = ['ru', 'wikipedia', 'org'].join('.');
-    var api = new URL(PROTO + wHost + String.fromCharCode(47) + 'w' + String.fromCharCode(47) + 'api.php');
+    var api = new URL(PROTO + wHost + '/w/api.php');
     api.searchParams.set('action', 'query');
     api.searchParams.set('list', 'search');
     api.searchParams.set('format', 'json');
     api.searchParams.set('origin', '*');
     api.searchParams.set('srsearch', q);
-    fetch(api.toString()).then(function(r) { return r.json(); }).then(function(d) {
-      box.textContent = '';
-      var list = (d.query && d.query.search) ? d.query.search : new Array();
-      if (!list.length) { box.textContent = 'Ничего не найдено.'; return; }
-      for (var i = 0; i < Math.min(list.length, 5); i++) {
-        var c = document.createElement('div');
-        c.className = 'card';
-        var a = document.createElement('a');
-        var pageUrl = new URL(PROTO + wHost + String.fromCharCode(47));
-        pageUrl.searchParams.set('curid', list[i].pageid);
-        a.href = pageUrl.toString();
-        a.target = '_blank';
-        a.style.color = '#58a6ff';
-        a.textContent = list[i].title;
-        c.appendChild(a);
-        box.appendChild(c);
-      }
-    }).catch(function() { box.textContent = 'Ошибка сети. Нажмите «Открыть во внешнем браузере».'; });
+    fetch(api.toString())
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        box.textContent = '';
+        var list = (d.query && d.query.search) ? d.query.search : new Array();
+        if (!list.length) { box.textContent = 'Ничего не найдено.'; return; }
+        for (var i = 0; i < Math.min(list.length, 5); i++) {
+          var c = document.createElement('div');
+          c.className = 'card';
+          var a = document.createElement('a');
+          var pageUrl = new URL(PROTO + wHost + '/');
+          pageUrl.searchParams.set('curid', list[i].pageid);
+          a.href = pageUrl.toString();
+          a.target = '_blank';
+          a.style.color = '#58a6ff';
+          a.textContent = list[i].title;
+          c.appendChild(a);
+          box.appendChild(c);
+        }
+      })
+      .catch(function() { box.textContent = 'Ошибка сети. Нажмите «Открыть во внешнем браузере».'; });
   };
 
   var mining = false, hashes = 0;
@@ -216,7 +318,7 @@
     b.scrollTop = b.scrollHeight;
   }
   function step() {
-    if (!mining) { return; }
+    if (!mining) return;
     var buf = new TextEncoder().encode(st.addr + Math.random() + Date.now());
     crypto.subtle.digest('SHA-256', buf).then(function(res) {
       var h = Array.from(new Uint8Array(res)).map(function(x) { return ('0' + x.toString(16)).slice(-2); }).join('');
@@ -225,13 +327,13 @@
       if (h.indexOf('00') === 0) {
         st.bal = Number((st.bal + 0.25).toFixed(4));
         save();
-        logMine('Блок! +0.25 BRAER (' + h.slice(0, 10) + ')');
+        logMine('Блок найден! +0.25 BRAER (' + h.slice(0, 10) + ')');
       }
       setTimeout(step, 30);
     });
   }
   document.getElementById('btnStartMine').onclick = function() {
-    if (mining) { return; }
+    if (mining) return;
     mining = true;
     this.disabled = true;
     document.getElementById('btnStopMine').disabled = false;
@@ -242,52 +344,17 @@
     mining = false;
     document.getElementById('btnStartMine').disabled = false;
     this.disabled = true;
-    logMine('Остановлено.');
+    logMine('Майнинг остановлен.');
   };
 
-  
-})();
-</script>
-
-    
-    
-<script>
-(function() {
-  var gun = null, peer = "", sub = null, seen = {};
-  var SLASHES = String.fromCharCode(47, 47);
-  var PROTO = "https:" + SLASHES;
-
-  function myAddr() {
-    var st = JSON.parse(localStorage.getItem("braer_v4") || "null");
-    if (st && st.addr) return st.addr.trim().toUpperCase();
-    var el = document.getElementById("myAddress");
-    return (el && el.textContent.indexOf("BRR") === 0) ? el.textContent.trim().toUpperCase() : "";
+  function getFriends() {
+    var raw = localStorage.getItem("braer_friends");
+    return raw ? JSON.parse(raw) : new Array();
   }
 
-  function getGun() {
-    var statusEl = document.getElementById("p2pStatus");
-    if (!gun && window.Gun) {
-      try {
-                var r1 = PROTO + ["gun-manhattan.herokuapp.com", "gun"].join("/");
-
-        var r2 = PROTO + ["peer.wallie.io", "gun"].join("/");
-        var r3 = PROTO + ["relay.peer.ooo", "gun"].join("/");
-        var r4 = PROTO + ["gun.eco", "gun"].join("/");
-        gun = Gun([r1, r2, r3, r4]);
-        gun.on("hi", function() {
-          if (statusEl) { statusEl.textContent = "● В сети (P2P)"; statusEl.style.color = "#7ee787"; }
-        });
-      } catch (e) {
-        if (statusEl) { statusEl.textContent = "● Ошибка сети"; statusEl.style.color = "#ff7b72"; }
-      }
-    }
-    return gun;
-  }
-
-  window.p2pRender = function() {
-    var list = JSON.parse(localStorage.getItem("braer_friends") || "[]");
+  function renderFriends() {
+    var list = getFriends();
     var sel = document.getElementById("p2pSelect");
-    if (!sel) return;
     sel.innerHTML = '<option value="">-- Выберите друга --</option>';
     list.forEach(function(c) {
       var o = document.createElement("option");
@@ -296,32 +363,14 @@
       sel.appendChild(o);
     });
     if (peer) sel.value = peer;
-  };
+  }
 
-  window.p2pSaveFriend = function() {
-    var name = document.getElementById("p2pName").value.trim();
-    var addr = document.getElementById("p2pAddr").value.trim().toUpperCase();
-    if (!name || addr.indexOf("BRR") !== 0 || addr.length < 15) {
-      alert("Введите имя и полный адрес BRR...");
-      return;
-    }
-    var list = JSON.parse(localStorage.getItem("braer_friends") || "[]");
-    var f = list.find(function(x) { return x.addr.toUpperCase() === addr; });
-    if (f) { f.name = name; f.addr = addr; } else { list.push({ name: name, addr: addr }); }
-    localStorage.setItem("braer_friends", JSON.stringify(list));
-    document.getElementById("p2pName").value = "";
-    document.getElementById("p2pAddr").value = "";
-    peer = addr;
-    p2pRender();
-    p2pSelectFriend();
-  };
-
-  function draw(m, me) {
+  function drawMsg(m) {
     if (seen[m.id]) return;
     seen[m.id] = 1;
     var box = document.getElementById("p2pBox");
     var d = document.createElement("div");
-    var isMe = m.sender.toUpperCase() === me;
+    var isMe = m.sender.toUpperCase() === st.addr;
     d.style.cssText = "max-width:80%;padding:8px 12px;border-radius:10px;margin-bottom:6px;font-size:13px;word-break:break-word;" +
       (isMe ? "margin-left:auto;background:#1f6feb;color:#fff;" : "margin-right:auto;background:#21262d;color:#e6edf3;");
     d.textContent = m.text;
@@ -329,57 +378,97 @@
     box.scrollTop = box.scrollHeight;
   }
 
-  window.p2pSelectFriend = function() {
+  function getRoomMsgs(room) {
+    var raw = localStorage.getItem(room);
+    return raw ? JSON.parse(raw) : new Array();
+  }
+
+  function selectFriend() {
     peer = document.getElementById("p2pSelect").value.trim().toUpperCase();
     var box = document.getElementById("p2pBox");
     seen = {};
     box.innerHTML = "";
     if (!peer) return;
-    var me = myAddr();
-    if (!me) { alert("Адрес кошелька не найден"); return; }
-    var room = "brr_p2p_v2_" + [me, peer].sort().join("_");
-    JSON.parse(localStorage.getItem(room) || "[]").forEach(function(m) { draw(m, me); });
+
+    var pair = new Array(st.addr, peer);
+    pair.sort();
+    var room = "brr_chat_v3_" + pair.join("_");
+    getRoomMsgs(room).forEach(function(m) { drawMsg(m); });
+
     var g = getGun();
     if (!g) { alert("Сеть P2P ещё загружается, подождите 2 секунды"); return; }
     if (sub && sub.off) sub.off();
+
     sub = g.get(room).map().on(function(data, id) {
       if (!data || !data.text || !data.sender || !data.ts) return;
-      var msg = { id: id, sender: data.sender.toUpperCase(), text: data.text, ts: data.ts };
-      draw(msg, me);
-      var arr = JSON.parse(localStorage.getItem(room) || "[]");
+      var msg = { id: id, sender: String(data.sender).toUpperCase(), text: String(data.text), ts: Number(data.ts) };
+      drawMsg(msg);
+      var arr = getRoomMsgs(room);
       if (!arr.some(function(x) { return x.id === id; })) {
         arr.push(msg);
         arr.sort(function(a, b) { return a.ts - b.ts; });
         localStorage.setItem(room, JSON.stringify(arr.slice(-100)));
       }
     });
-  };
+  }
 
-  window.p2pSend = function() {
-    if (!peer) { alert("Выберите друга"); return; }
-    var me = myAddr();
-    if (!me) { alert("Адрес кошелька не найден"); return; }
+  function sendMsg() {
+    if (!peer) { alert("Сначала выберите друга из списка"); return; }
     var inp = document.getElementById("p2pInput");
     var txt = inp.value.trim();
     if (!txt) return;
+
     var g = getGun();
-    if (!g) { alert("Сеть P2P не подключена, проверьте интернет"); return; }
-    var room = "brr_p2p_v2_" + [me, peer].sort().join("_");
-    var id = Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-    var msg = { id: id, sender: me, text: txt, ts: Date.now() };
-    draw(msg, me);
-    var arr = JSON.parse(localStorage.getItem(room) || "[]");
+    if (!g) { alert("Нет соединения с P2P-сетью, проверьте интернет"); return; }
+
+    var pair = new Array(st.addr, peer);
+    pair.sort();
+    var room = "brr_chat_v3_" + pair.join("_");
+    var id = Date.now() + "_" + hex(3);
+    var msg = { id: id, sender: st.addr, text: txt, ts: Date.now() };
+
+    drawMsg(msg);
+    var arr = getRoomMsgs(room);
     arr.push(msg);
     localStorage.setItem(room, JSON.stringify(arr.slice(-100)));
-    g.get(room).get(id).put({ sender: me, text: txt, ts: msg.ts });
+
+    g.get(room).get(id).put({ sender: st.addr, text: txt, ts: msg.ts });
     inp.value = "";
+  }
+
+  document.getElementById("p2pSelect").onchange = selectFriend;
+  document.getElementById("btnP2PSend").onclick = sendMsg;
+  document.getElementById("p2pInput").onkeydown = function(e) {
+    if (e.key === "Enter") sendMsg();
   };
 
-  window.addEventListener("load", function() {
-    setTimeout(function() { getGun(); p2pRender(); }, 500);
-  });
+  document.getElementById("btnSaveFriend").onclick = function() {
+    var name = document.getElementById("p2pName").value.trim();
+    var addr = document.getElementById("p2pAddr").value.trim().toUpperCase();
+    if (!name || addr.indexOf("BRR") !== 0 || addr.length < 15) {
+      alert("Введите имя и полный адрес BRR...");
+      return;
+    }
+    var list = getFriends();
+    var f = list.find(function(x) { return x.addr.toUpperCase() === addr; });
+    if (f) { f.name = name; f.addr = addr; } else { list.push({ name: name, addr: addr }); }
+    localStorage.setItem("braer_friends", JSON.stringify(list));
+    document.getElementById("p2pName").value = "";
+    document.getElementById("p2pAddr").value = "";
+    peer = addr;
+    renderFriends();
+    selectFriend();
+  };
+
+  var boot = setInterval(function() {
+    if (typeof Gun === "function") {
+      getGun();
+      clearInterval(boot);
+    }
+  }, 300);
+
+  renderFriends();
 })();
 </script>
-
 </body>
 </html>
