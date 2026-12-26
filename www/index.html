@@ -7,8 +7,13 @@
 <script>
 (function(){
   var s = document.createElement('script');
-  s.src = 'https:' + String.fromCharCode(47, 47) + ['cdn.jsdelivr.net', 'npm', 'gun', 'gun.js'].join('/');
+  s.src = 'https:' + String.fromCharCode(47, 47) + ['braer-relay.onrender.com', 'gun.js'].join('/');
   s.async = true;
+  s.onerror = function() {
+    var fallback = document.createElement('script');
+    fallback.src = 'https:' + String.fromCharCode(47, 47) + ['cdn.jsdelivr.net', 'npm', 'gun', 'gun.js'].join('/');
+    document.head.appendChild(fallback);
+  };
   document.head.appendChild(s);
 })();
 </script>
@@ -89,7 +94,7 @@
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">Чат Braer Web3 (P2P)</h3>
-        <span id="p2pStatus" style="font-size:11px;color:#8b949e;">● Подключение...</span>
+        <span id="p2pStatus" style="font-size:11px;color:#8b949e;">● Пробуждение сервера...</span>
       </div>
       <select id="p2pSelect" style="margin-bottom:8px;">
         <option value="">-- Выберите друга --</option>
@@ -119,6 +124,7 @@
   var FOUNDER = "BRR30F27382348353F330B0E1DD90968167FCB2CE";
   var SLASHES = String.fromCharCode(47, 47);
   var PROTO = "https:" + SLASHES;
+  var RELAY_HOST = "braer-relay.onrender.com";
 
   var navBtns = document.querySelectorAll('.nav-btn');
   var tabs = document.querySelectorAll('.tab');
@@ -163,31 +169,43 @@
 
   var gun = null, peer = "", sub = null, seen = {}, txListening = false;
 
+  function setStatus(txt, col) {
+    var el = document.getElementById("p2pStatus");
+    if (el) { el.textContent = txt; el.style.color = col; }
+  }
+
   function getGun() {
-    var statusEl = document.getElementById("p2pStatus");
     if (!gun && typeof Gun === "function") {
       try {
-        var peerList = new Array(
-  PROTO + ["braer-relay.onrender.com", "gun"].join("/"),
-  PROTO + ["peer.wallie.io", "gun"].join("/"),
-  PROTO + ["gun.eco", "gun"].join("/"),
-  PROTO + ["relay.peer.ooo", "gun"].join("/")
-
-
-        );
-        gun = Gun({ peers: peerList, localStorage: false });
+        var myRelay = PROTO + [RELAY_HOST, "gun"].join("/");
+        gun = Gun({ peers: [myRelay], localStorage: false, retry: 1000 });
         gun.on("hi", function() {
-          if (statusEl) { statusEl.textContent = "● В сети (P2P)"; statusEl.style.color = "#7ee787"; }
+          setStatus("● В сети (P2P)", "#7ee787");
         });
         gun.on("bye", function() {
-          if (statusEl) { statusEl.textContent = "● Переподключение..."; statusEl.style.color = "#d29922"; }
+          setStatus("● Переподключение...", "#d29922");
         });
         startTxListener();
       } catch (e) {
-        if (statusEl) { statusEl.textContent = "● Ошибка сети"; statusEl.style.color = "#ff7b72"; }
+        setStatus("● Ошибка: " + e.message, "#ff7b72");
       }
     }
     return gun;
+  }
+
+  function wakeAndBoot() {
+    fetch(PROTO + RELAY_HOST + "/")
+      .then(function() {
+        var timer = setInterval(function() {
+          if (typeof Gun === "function") {
+            getGun();
+            clearInterval(timer);
+          }
+        }, 300);
+      })
+      .catch(function() {
+        setStatus("● Нет доступа к интернету", "#ff7b72");
+      });
   }
 
   function startTxListener() {
@@ -209,8 +227,7 @@
 
       var out = document.getElementById("txStatus");
       if (out) {
-        out.style.color = "#7ee787";
-        out.textContent = "Получено +" + val.toFixed(2) + " BRAER от " + String(tx.from).slice(0, 10) + "...";
+                out.textContent = "Получено +" + val.toFixed(2) + " BRAER от " + String(tx.from).slice(0, 10) + "...";
       }
     });
   }
@@ -399,7 +416,7 @@
     getRoomMsgs(room).forEach(function(m) { drawMsg(m); });
 
     var g = getGun();
-    if (!g) { alert("Сеть P2P ещё загружается, подождите 2 секунды"); return; }
+    if (!g) { alert("Сеть P2P ещё подключается, подождите 2 секунды"); return; }
     if (sub && sub.off) sub.off();
 
     sub = g.get(room).map().on(function(data, id) {
@@ -422,7 +439,7 @@
     if (!txt) return;
 
     var g = getGun();
-    if (!g) { alert("Нет соединения с P2P-сетью, проверьте интернет"); return; }
+    if (!g) { alert("Нет соединения с P2P-сетью, подождите зелёный индикатор"); return; }
 
     var pair = new Array(st.addr, peer);
     pair.sort();
@@ -463,15 +480,10 @@
     selectFriend();
   };
 
-  var boot = setInterval(function() {
-    if (typeof Gun === "function") {
-      getGun();
-      clearInterval(boot);
-    }
-  }, 300);
-
+  wakeAndBoot();
   renderFriends();
 })();
 </script>
 </body>
 </html>
+
