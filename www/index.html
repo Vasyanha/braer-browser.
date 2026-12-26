@@ -6,17 +6,19 @@
 <title>BRAER WEB3</title>
 <script>
 (function(){
+  var sl = String.fromCharCode(47, 47);
   var s = document.createElement('script');
-  s.src = 'https:' + String.fromCharCode(47, 47) + ['braer-relay.onrender.com', 'gun.js'].join('/');
-  s.async = true;
+  s.src = 'https:' + sl + ['unpkg.com', 'gun', 'gun.js'].join('/');
   s.onerror = function() {
-    var fallback = document.createElement('script');
-    fallback.src = 'https:' + String.fromCharCode(47, 47) + ['cdn.jsdelivr.net', 'npm', 'gun', 'gun.js'].join('/');
-    document.head.appendChild(fallback);
+    var f = document.createElement('script');
+    f.src = 'https:' + sl + ['cdn.jsdelivr.net', 'npm', 'gun', 'gun.js'].join('/');
+    document.head.appendChild(f);
   };
   document.head.appendChild(s);
 })();
 </script>
+
+
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; font-family: sans-serif; background: #0f131a; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
