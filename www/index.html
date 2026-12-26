@@ -168,9 +168,12 @@
     if (!gun && typeof Gun === "function") {
       try {
         var peerList = new Array(
-          PROTO + ["peer.wallie.io", "gun"].join("/"),
-          PROTO + ["gun.eco", "gun"].join("/"),
-          PROTO + ["relay.peer.ooo", "gun"].join("/")
+  PROTO + ["braer-relay.onrender.com", "gun"].join("/"),
+  PROTO + ["peer.wallie.io", "gun"].join("/"),
+  PROTO + ["gun.eco", "gun"].join("/"),
+  PROTO + ["relay.peer.ooo", "gun"].join("/")
+
+
         );
         gun = Gun({ peers: peerList, localStorage: false });
         gun.on("hi", function() {
