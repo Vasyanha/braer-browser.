@@ -21,16 +21,21 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
-          
+          java-version: '17'
 
       - name: Init Capacitor and Build Android Project
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "Braer Browser" "com.braer.browser" --web-dir www
           npx cap add android
           npx cap sync android
+
+      - name: Configure Android 6.0+ Compatibility & Network
+        run: |
+          sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 23/g' android/variables.gradle
+          sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' android/app/src/main/AndroidManifest.xml
+          cat android/variables.gradle
 
       - name: Build Debug APK
         run: |
